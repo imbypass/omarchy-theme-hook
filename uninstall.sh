@@ -36,6 +36,23 @@ if command -v qutebrowser >/dev/null 2>&1; then
     fi
 fi
 
+# Remove Teams for Linux theme
+for teams_dir in "${XDG_CONFIG_HOME:-$HOME/.config}/teams-for-linux" "$HOME/.var/app/com.github.IsmaelMartinez.teams_for_linux/config/teams-for-linux"; do
+    rm -f "$teams_dir/omarchy.css"
+    teams_cfg="$teams_dir/config.json"
+    if [[ -f "$teams_cfg" ]] && command -v jq >/dev/null 2>&1; then
+        current_css=$(jq -r '.customCSSLocation // empty' "$teams_cfg" 2>/dev/null || true)
+        if [[ "$current_css" == */omarchy.css || "$current_css" == */teams-for-linux.css ]]; then
+            tmp_file=$(mktemp)
+            if jq 'del(.customCSSLocation)' "$teams_cfg" > "$tmp_file" 2>/dev/null; then
+                mv "$tmp_file" "$teams_cfg"
+            else
+                rm -f "$tmp_file"
+            fi
+        fi
+    fi
+done
+
 # Remove Vicinae theme
 if command -v vicinae >/dev/null 2>&1; then
     vicinae theme set vicinae-dark > /dev/null 2>&1

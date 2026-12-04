@@ -37,19 +37,71 @@ if [[ -z "$primary_background" ]]; then
 fi
 
 find_default_profile() {
-    awk -F= '
-        /^\[Install/ { in_install=1 }
-        in_install && /^Default=/ { print $2; exit }
-    ' "$HOME/.zen/profiles.ini"
+    local ini="$1/profiles.ini"
+    local prof
+    prof=$(awk '
+        { sub(/\r$/, "") }
+        /^\[Install/ { in_install=1; next }
+        /^\[/ { in_install=0 }
+        in_install && /^Default=/ { sub(/^Default=/, ""); print; exit }
+    ' "$ini")
+    if [[ -z "$prof" ]]; then
+        prof=$(awk '
+            { sub(/\r$/, "") }
+            /^\[Profile/ { path=""; is_def=0; next }
+            /^\[/ { path=""; is_def=0 }
+            /^Path=/ { path=$0; sub(/^Path=/, "", path) }
+            /^Default=1$/ { is_def=1 }
+            is_def && path != "" { print path; exit }
+        ' "$ini")
+    fi
+    printf '%s\n' "$prof"
 }
-default_profile="$HOME/.zen/$(find_default_profile)"
 
-echo $default_profile
+resolve_zen_profile() {
+    local candidate_roots=(
+        "$HOME/.zen"
+        "${XDG_CONFIG_HOME:-$HOME/.config}/zen"
+        "$HOME/.var/app/app.zen_browser.zen/.zen"
+        "$HOME/.var/app/app.zen_browser.zen/config/zen"
+    )
+    local first_valid=""
+    local root rel prof
+
+    for root in "${candidate_roots[@]}"; do
+        [[ -f "$root/profiles.ini" ]] || continue
+        rel=$(find_default_profile "$root")
+        [[ -n "$rel" ]] || continue
+        if [[ "$rel" == /* ]]; then
+            prof="$rel"
+        else
+            prof="$root/$rel"
+        fi
+        [[ -d "$prof" ]] || continue
+
+        # Prefer the profile currently in use if multiple roots exist
+        if [[ -L "$prof/lock" ]]; then
+            printf '%s\n' "$prof"
+            return 0
+        fi
+        [[ -z "$first_valid" ]] && first_valid="$prof"
+    done
+
+    if [[ -n "$first_valid" ]]; then
+        printf '%s\n' "$first_valid"
+        return 0
+    fi
+    return 1
+}
+
+if ! default_profile=$(resolve_zen_profile); then
+    skipped "Zen Browser profile"
+fi
 
 enable_userchrome() {
     local prefs_file="$default_profile/prefs.js"
     local pref_name="toolkit.legacyUserProfileCustomizations.stylesheets"
-    if grep -q "user_pref(\"$pref_name\"" "$prefs_file"; then
+    if [[ -f "$prefs_file" ]] && grep -q "user_pref(\"$pref_name\"" "$prefs_file"; then
         if grep -q "user_pref(\"$pref_name\", false)" "$prefs_file"; then
             sed -i.bak "s/user_pref(\"$pref_name\", false);/user_pref(\"$pref_name\", true);/" "$prefs_file"
         fi
@@ -327,16 +379,6 @@ body {
     margin-top: 10% !important;
 }
 EOF
-fi
-
-if pgrep -x "$zen_proc" > /dev/null; then
-    pkill -x "$zen_proc" > /dev/null
-    sleep 2
-    if pgrep -x "$zen_proc" > /dev/null; then
-        pkill -9 -x "$zen_proc" > /dev/null
-        sleep 1
-    fi
-    "$zen_cmd" > /dev/null &
 fi
 
 require_restart "$zen_proc"

@@ -45,14 +45,12 @@ if [[ -d "$hypr_config_dir" ]]; then
   fi
 fi
 
-if [[ ! -f "$output_file" ]]; then
-  mkdir -p "$(dirname "$output_file")"
+mkdir -p "$(dirname "$output_file")"
 
-  cat >"$output_file" <<EOF
+cat >"$output_file" <<EOF
 window {
     background: #${primary_background}; /* base01 */
     border-color: #${bright_black}; /* base02 */
-    border: 2px solid #${bright_black};
 }
 
 button,
@@ -62,18 +60,17 @@ image {
 
 button {
     color: #${normal_white}; /* base05 */
-    padding: 3px;
 }
 
 button:hover {
-    background-color: rgba($rgb_bright_black, 0.5); /* base02 */
+    background-color: rgba(${rgb_bright_black}, 0.5); /* base02 */
 }
 EOF
 
 mkdir -p "$HOME/.config/nwg-dock-hyprland"
 style_file="$HOME/.config/nwg-dock-hyprland/style.css"
-if [[ ! -f $style_file ]]; then
-  cat > $style_file <<EOF
+if [[ ! -f "$style_file" ]]; then
+  cat >"$style_file" <<EOF
 @import url("./colors.css");
 
 window {
@@ -105,7 +102,6 @@ button:focus {
     box-shadow: none;
 }
 EOF
-  fi
 fi
 
 cp "$output_file" "$HOME/.config/nwg-dock-hyprland/colors.css"

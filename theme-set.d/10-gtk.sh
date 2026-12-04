@@ -201,17 +201,29 @@ else
     cp "$output_file" "$gtk4_file"
 fi
 
-if [ -f "$light_file" ]; then
-    gsettings set org.gnome.desktop.interface color-scheme "prefer-light"
-    gsettings set org.gnome.desktop.interface gtk-theme adw-gtk3-tmp
-    gsettings set org.gnome.desktop.interface gtk-theme adw-gtk3
-else
-    gsettings set org.gnome.desktop.interface color-scheme "prefer-dark"
-    gsettings set org.gnome.desktop.interface gtk-theme adw-gtk3-tmp-dark
-    gsettings set org.gnome.desktop.interface gtk-theme adw-gtk3-dark
-fi
+has_gtk_theme() {
+    local name="$1"
+    [[ -d "/usr/share/themes/$name" || -d "$HOME/.local/share/themes/$name" || -d "$HOME/.themes/$name" ]]
+}
 
-pkill -f xdg-desktop-portal-gtk
+# Let omarchy-theme-set-gnome own org.gnome.desktop.interface color-scheme and
+# avoid toggling through nonexistent *-tmp themes or killing xdg-desktop-portal-gtk,
+# which breaks live dark/light detection in Chromium/Brave and Zen/Firefox.
+if [[ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]] && command -v gsettings >/dev/null 2>&1; then
+    current_scheme=$(gsettings get org.gnome.desktop.interface color-scheme 2>/dev/null || true)
+    if [[ "$current_scheme" == "'prefer-light'" || -f "$light_file" ]]; then
+        target_theme="adw-gtk3"
+    else
+        target_theme="adw-gtk3-dark"
+    fi
+
+    if has_gtk_theme "$target_theme"; then
+        current_theme=$(gsettings get org.gnome.desktop.interface gtk-theme 2>/dev/null || true)
+        if [[ "$current_theme" != "'$target_theme'" ]]; then
+            gsettings set org.gnome.desktop.interface gtk-theme "$target_theme"
+        fi
+    fi
+fi
 
 require_restart "nautilus"
 success "GTK theme updated!"

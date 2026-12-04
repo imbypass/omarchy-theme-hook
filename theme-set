@@ -51,32 +51,34 @@ hex2rgb() {
 }
 
 rgb2hex() {
-    r=$1
-    g=$2
-    b=$3
-    printf "%02x%02x%02x" $r $g $b
+    local r=$1 g=$2 b=$3
+    (( r < 0 )) && r=0
+    (( r > 255 )) && r=255
+    (( g < 0 )) && g=0
+    (( g > 255 )) && g=255
+    (( b < 0 )) && b=0
+    (( b > 255 )) && b=255
+    printf "%02x%02x%02x" "$r" "$g" "$b"
 }
 
 change_shade() {
-    local hex_color=$1
+    local hex_input="${1#\#}"
     local shade=$2
-    hex_input=$1
-    r=$((16#${hex_input:0:2}))
-    g=$((16#${hex_input:2:2}))
-    b=$((16#${hex_input:4:2}))
+    local r=$((16#${hex_input:0:2} + shade))
+    local g=$((16#${hex_input:2:2} + shade))
+    local b=$((16#${hex_input:4:2} + shade))
 
-    r=$((r + shade))
-    g=$((g + shade))
-    b=$((b + shade))
-
-    rgb2hex $r $g $b
+    rgb2hex "$r" "$g" "$b"
 }
 
 restart_scripts=()
-restart_file=$(mktemp)
+run_tmp_dir=$(mktemp -d)
+restart_file="$run_tmp_dir/restarts"
+: > "$restart_file"
+trap 'rm -rf "$run_tmp_dir"' EXIT
 export restart_file
 require_restart() {
-    echo "$1" >> "$restart_file"
+    printf '%s\n' "$1" >> "$restart_file"
 }
 
 export -f rgb2hex hex2rgb change_shade require_restart
@@ -132,26 +134,44 @@ export rgb_normal_black rgb_normal_red rgb_normal_green rgb_normal_yellow rgb_no
 export rgb_bright_black rgb_bright_red rgb_bright_green rgb_bright_yellow rgb_bright_blue rgb_bright_magenta rgb_bright_cyan rgb_bright_white
 
 if [[ -d ~/.config/omarchy/hooks/theme-set.d ]]; then
+    hook_list=()
+    hook_pids=()
+    hook_logs=()
+
     for hook in ~/.config/omarchy/hooks/theme-set.d/*.sh; do
         if [[ -f "$hook" && -x "$hook" ]]; then
-            if ! "$hook" "$@"; then
-                error "Hook $(basename "$hook") failed!" >&2
-            fi
+            idx=${#hook_list[@]}
+            log_file="$run_tmp_dir/hook-${idx}.log"
+            hook_list+=("$hook")
+            hook_logs+=("$log_file")
+            "$hook" "$@" >"$log_file" 2>&1 &
+            hook_pids+=("$!")
         fi
     done
 
-    if [[ -f "$restart_file" ]]; then
-        mapfile -t restart_scripts < "$restart_file"
-        rm "$restart_file"
+    for idx in "${!hook_list[@]}"; do
+        hook="${hook_list[$idx]}"
+        log_file="${hook_logs[$idx]}"
+        if ! wait "${hook_pids[$idx]}"; then
+            [[ -s "$log_file" ]] && cat "$log_file"
+            warning "Hook $(basename "$hook") failed!" >&2
+        else
+            [[ -s "$log_file" ]] && cat "$log_file"
+        fi
+    done
+
+    if [[ -s "$restart_file" ]]; then
+        mapfile -t restart_scripts < <(sort -u "$restart_file")
     fi
     if [[ ${#restart_scripts[@]} -gt 0 ]]; then
         running=()
         for app in "${restart_scripts[@]}"; do
-            if pgrep -x "$app" > /dev/null; then
+            [[ -n "$app" ]] || continue
+            if pgrep -x "$app" > /dev/null 2>&1; then
                 running+=("${app^}")
             fi
         done
-        if [[ ${#running[@]} -gt 0 ]]; then
+        if [[ ${#running[@]} -gt 0 ]] && command -v notify-send >/dev/null 2>&1; then
             apps=""
             for app in "${running[@]}"; do
                 apps+="- $app"$'\n'

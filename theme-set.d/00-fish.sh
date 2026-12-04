@@ -1,6 +1,6 @@
 #!/bin/bash
 
-output_file="$HOME/.config/omarchy/current/theme/colors.fish"
+output_file="${omarchy_theme_dir:-$HOME/.config/omarchy/current/theme}/colors.fish"
 
 if ! command -v fish >/dev/null 2>&1; then
     skipped "Fish - Colors"

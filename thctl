@@ -123,10 +123,17 @@ post_enable() {
             fi
         ;;
         "steam")
-            adwaita_location=$HOME/.local/share/steam-adwaita
-            cd $adwaita_location && ./install.py \
-                --color-theme omarchy \
-                --extras library/hide_whats_new > /dev/null 2>&1
+            adwaita_location="$HOME/.local/share/steam-adwaita"
+            if [[ -d "$adwaita_location/scripts/installer" ]]; then
+                (cd "$adwaita_location" && ./install.py \
+                    --color-theme omarchy \
+                    --accent-color theme \
+                    --extras library/hide-whats-new > /dev/null 2>&1)
+            elif [[ -d "$adwaita_location" ]]; then
+                (cd "$adwaita_location" && ./install.py \
+                    --color-theme omarchy \
+                    --extras library/hide_whats_new > /dev/null 2>&1)
+            fi
         ;;
         "vicinae")
             vicinae theme set omarchy > /dev/null 2>&1

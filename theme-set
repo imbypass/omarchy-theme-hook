@@ -1,27 +1,5 @@
 #!/bin/bash
 
-# Omarchy 3.3+ uses colors.toml as the source of truth for theme colors.
-# Previously we read from alacritty.toml, but that file is now generated
-# from templates and may contain unrendered {{ placeholders }}.
-input_file="$HOME/.config/omarchy/current/theme/colors.toml"
-
-if [[ ! -f "$input_file" ]]; then
-    error "colors.toml not found at $input_file. Ensure your theme is compatible with Omarchy 3.3+ and includes colors.toml."
-fi
-
-# Extract color value from colors.toml (flat key=value format)
-extract_color() {
-    local color_name="$1"
-    awk -v color="$color_name" '
-        $1 == color && /=/ {
-            if (match($0, /#([0-9a-fA-F]{6})/)) {
-                print substr($0, RSTART + 1, 6)
-                exit
-            }
-        }
-    ' "$input_file"
-}
-
 success() {
     echo -e "\e[32m[SUCCESS]\e[0m $1"
 }
@@ -42,11 +20,50 @@ error() {
 
 export -f success warning error skipped
 
+# Resolve the active theme directory:
+# Omarchy 4 (Quattro) stores it under ~/.local/state/omarchy/current/theme,
+# while Omarchy 3.3+ used ~/.config/omarchy/current/theme.
+if [[ -f "$HOME/.local/state/omarchy/current/theme/colors.toml" ]]; then
+    omarchy_theme_dir="$HOME/.local/state/omarchy/current/theme"
+elif [[ -f "$HOME/.config/omarchy/current/theme/colors.toml" ]]; then
+    omarchy_theme_dir="$HOME/.config/omarchy/current/theme"
+else
+    error "colors.toml not found in $HOME/.local/state/omarchy/current/theme or $HOME/.config/omarchy/current/theme. Ensure your theme is compatible with Omarchy 3.3+ and includes colors.toml."
+fi
+
+export omarchy_theme_dir
+input_file="$omarchy_theme_dir/colors.toml"
+
+# Extract hex color value from colors.toml, trying each candidate key in order
+# (supports both Omarchy 3 ANSI keys color0..color15 and Omarchy 4 semantic keys).
+extract_color() {
+    local color_name val
+    for color_name in "$@"; do
+        val=$(awk -F'=' -v color="$color_name" '
+            {
+                k = $1
+                gsub(/^[[:space:]"'\'']+|[[:space:]"'\'']+$/, "", k)
+                if (k == color && match($0, /#([0-9a-fA-F]{6})/)) {
+                    print substr($0, RSTART + 1, 6)
+                    exit
+                }
+            }
+        ' "$input_file")
+        if [[ -n "$val" ]]; then
+            printf '%s\n' "$val"
+            return 0
+        fi
+    done
+}
+
 hex2rgb() {
-    hex_input=$1
-    r=$((16#${hex_input:0:2}))
-    g=$((16#${hex_input:2:2}))
-    b=$((16#${hex_input:4:2}))
+    local hex_input="${1#\#}"
+    if [[ ! "$hex_input" =~ ^[0-9a-fA-F]{6}$ ]]; then
+        error "Invalid or empty hex color passed to hex2rgb: '$1'" >&2
+    fi
+    local r=$((16#${hex_input:0:2}))
+    local g=$((16#${hex_input:2:2}))
+    local b=$((16#${hex_input:4:2}))
     echo "$r, $g, $b"
 }
 
@@ -81,58 +98,95 @@ require_restart() {
 
 export -f rgb2hex hex2rgb change_shade require_restart
 
-# Extract colors from colors.toml (Omarchy 3.3+ format)
-primary_foreground=$(extract_color "foreground")
-primary_background=$(extract_color "background")
-cursor_color=$(extract_color "cursor")
-selection_foreground=$(extract_color "selection_foreground")
-selection_background=$(extract_color "selection_background")
-normal_black=$(extract_color "color0")
-normal_red=$(extract_color "color1")
-normal_green=$(extract_color "color2")
-normal_yellow=$(extract_color "color3")
-normal_blue=$(extract_color "color4")
-normal_magenta=$(extract_color "color5")
-normal_cyan=$(extract_color "color6")
-normal_white=$(extract_color "color7")
-bright_black=$(extract_color "color8")
-bright_red=$(extract_color "color9")
-bright_green=$(extract_color "color10")
-bright_yellow=$(extract_color "color11")
-bright_blue=$(extract_color "color12")
-bright_magenta=$(extract_color "color13")
-bright_cyan=$(extract_color "color14")
-bright_white=$(extract_color "color15")
+# Resolve theme mode (Omarchy 4 uses mode = "light"/"dark" in colors.toml;
+# Omarchy 3 uses a light.mode marker file).
+theme_mode=$(awk -F'=' '
+    {
+        k = $1
+        gsub(/^[[:space:]"'\'']+|[[:space:]"'\'']+$/, "", k)
+        if (k == "mode" || k == "theme_type") {
+            v = $2
+            sub(/#.*/, "", v)
+            gsub(/^[[:space:]"'\'']+|[[:space:]"'\'']+$/, "", v)
+            print v
+            exit
+        }
+    }
+' "$input_file")
+if [[ -z "$theme_mode" ]]; then
+    if [[ -f "$omarchy_theme_dir/light.mode" ]]; then
+        theme_mode="light"
+    else
+        theme_mode="dark"
+    fi
+fi
+export theme_mode
+
+# Extract colors from colors.toml (Omarchy 3.3+ and Omarchy 4+ formats)
+primary_foreground=$(extract_color "foreground" "fg" "color7")
+primary_background=$(extract_color "background" "bg" "color0")
+cursor_color=$(extract_color "cursor" "bright_foreground" "foreground" "color7")
+selection_foreground=$(extract_color "selection_foreground" "bright_foreground" "foreground" "color7")
+selection_background=$(extract_color "selection_background" "selection" "muted" "color8" "color0" "background")
+normal_black=$(extract_color "color0" "background" "dark_background")
+normal_red=$(extract_color "color1" "red")
+normal_green=$(extract_color "color2" "green")
+normal_yellow=$(extract_color "color3" "yellow")
+normal_blue=$(extract_color "color4" "blue")
+normal_magenta=$(extract_color "color5" "magenta" "purple")
+normal_cyan=$(extract_color "color6" "cyan")
+normal_white=$(extract_color "color7" "light_foreground" "foreground")
+bright_black=$(extract_color "color8" "muted" "dark_foreground" "lighter_background")
+bright_red=$(extract_color "color9" "bright_red" "red")
+bright_green=$(extract_color "color10" "bright_green" "green")
+bright_yellow=$(extract_color "color11" "bright_yellow" "yellow")
+bright_blue=$(extract_color "color12" "bright_blue" "blue")
+bright_magenta=$(extract_color "color13" "bright_magenta" "bright_purple" "magenta")
+bright_cyan=$(extract_color "color14" "bright_cyan" "cyan")
+bright_white=$(extract_color "color15" "bright_foreground" "foreground")
+
+for _color_var in primary_foreground primary_background cursor_color selection_foreground selection_background \
+    normal_black normal_red normal_green normal_yellow normal_blue normal_magenta normal_cyan normal_white \
+    bright_black bright_red bright_green bright_yellow bright_blue bright_magenta bright_cyan bright_white; do
+    if [[ ! "${!_color_var}" =~ ^[0-9a-fA-F]{6}$ ]]; then
+        rm -f "$restart_file"
+        error "Failed to extract valid color '$_color_var' from $input_file"
+    fi
+done
 
 export primary_background primary_foreground cursor_color selection_foreground selection_background
 export normal_black normal_red normal_green normal_yellow normal_blue normal_magenta normal_cyan normal_white
 export bright_black bright_red bright_green bright_yellow bright_blue bright_magenta bright_cyan bright_white
 
-rgb_primary_foreground=$(hex2rgb $primary_foreground)
-rgb_primary_background=$(hex2rgb $primary_background)
-rgb_normal_black=$(hex2rgb $normal_black)
-rgb_normal_red=$(hex2rgb $normal_red)
-rgb_normal_green=$(hex2rgb $normal_green)
-rgb_normal_yellow=$(hex2rgb $normal_yellow)
-rgb_normal_blue=$(hex2rgb $normal_blue)
-rgb_normal_magenta=$(hex2rgb $normal_magenta)
-rgb_normal_cyan=$(hex2rgb $normal_cyan)
-rgb_normal_white=$(hex2rgb $normal_white)
-rgb_bright_black=$(hex2rgb $bright_black)
-rgb_bright_red=$(hex2rgb $bright_red)
-rgb_bright_green=$(hex2rgb $bright_green)
-rgb_bright_yellow=$(hex2rgb $bright_yellow)
-rgb_bright_blue=$(hex2rgb $bright_blue)
-rgb_bright_magenta=$(hex2rgb $bright_magenta)
-rgb_bright_cyan=$(hex2rgb $bright_cyan)
-rgb_bright_white=$(hex2rgb $bright_white)
+rgb_primary_foreground=$(hex2rgb "$primary_foreground") || exit 1
+rgb_primary_background=$(hex2rgb "$primary_background") || exit 1
+rgb_normal_black=$(hex2rgb "$normal_black") || exit 1
+rgb_normal_red=$(hex2rgb "$normal_red") || exit 1
+rgb_normal_green=$(hex2rgb "$normal_green") || exit 1
+rgb_normal_yellow=$(hex2rgb "$normal_yellow") || exit 1
+rgb_normal_blue=$(hex2rgb "$normal_blue") || exit 1
+rgb_normal_magenta=$(hex2rgb "$normal_magenta") || exit 1
+rgb_normal_cyan=$(hex2rgb "$normal_cyan") || exit 1
+rgb_normal_white=$(hex2rgb "$normal_white") || exit 1
+rgb_bright_black=$(hex2rgb "$bright_black") || exit 1
+rgb_bright_red=$(hex2rgb "$bright_red") || exit 1
+rgb_bright_green=$(hex2rgb "$bright_green") || exit 1
+rgb_bright_yellow=$(hex2rgb "$bright_yellow") || exit 1
+rgb_bright_blue=$(hex2rgb "$bright_blue") || exit 1
+rgb_bright_magenta=$(hex2rgb "$bright_magenta") || exit 1
+rgb_bright_cyan=$(hex2rgb "$bright_cyan") || exit 1
+rgb_bright_white=$(hex2rgb "$bright_white") || exit 1
 
 export rgb_primary_foreground rgb_primary_background
 export rgb_normal_black rgb_normal_red rgb_normal_green rgb_normal_yellow rgb_normal_blue rgb_normal_magenta rgb_normal_cyan rgb_normal_white
 export rgb_bright_black rgb_bright_red rgb_bright_green rgb_bright_yellow rgb_bright_blue rgb_bright_magenta rgb_bright_cyan rgb_bright_white
 
-if [[ -d ~/.config/omarchy/hooks/theme-set.d ]]; then
-    for hook in ~/.config/omarchy/hooks/theme-set.d/*.sh; do
+# Hooklettes live in theme-hook.d/ (not theme-set.d/) so Omarchy 4's
+# omarchy-hook does not execute them a second time without helper functions.
+hooks_dir="$HOME/.config/omarchy/hooks/theme-hook.d"
+
+if [[ -d "$hooks_dir" ]]; then
+    for hook in "$hooks_dir"/*.sh; do
         if [[ -f "$hook" && -x "$hook" ]]; then
             if ! "$hook" "$@"; then
                 error "Hook $(basename "$hook") failed!" >&2
@@ -142,7 +196,7 @@ if [[ -d ~/.config/omarchy/hooks/theme-set.d ]]; then
 
     if [[ -f "$restart_file" ]]; then
         mapfile -t restart_scripts < "$restart_file"
-        rm "$restart_file"
+        rm -f "$restart_file"
     fi
     if [[ ${#restart_scripts[@]} -gt 0 ]]; then
         running=()
@@ -159,4 +213,6 @@ if [[ -d ~/.config/omarchy/hooks/theme-set.d ]]; then
             notify-send "Omarchy Theme Hook" "The following apps require a restart to apply theme:\n\n$apps"
         fi
     fi
+else
+    rm -f "$restart_file"
 fi

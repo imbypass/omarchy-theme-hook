@@ -22,17 +22,52 @@ dot() {
     esac
 }
 
+hooks_dir="$HOME/.config/omarchy/hooks/theme-hook.d"
+
+is_light_theme() {
+    local theme_dir=""
+    if [[ -f "$HOME/.local/state/omarchy/current/theme/colors.toml" ]]; then
+        theme_dir="$HOME/.local/state/omarchy/current/theme"
+    elif [[ -f "$HOME/.config/omarchy/current/theme/colors.toml" ]]; then
+        theme_dir="$HOME/.config/omarchy/current/theme"
+    fi
+
+    if [[ -n "$theme_dir" ]]; then
+        local mode
+        mode=$(awk -F'=' '
+            {
+                k = $1
+                gsub(/^[[:space:]"'\'']+|[[:space:]"'\'']+$/, "", k)
+                if (k == "mode" || k == "theme_type") {
+                    v = $2
+                    sub(/#.*/, "", v)
+                    gsub(/^[[:space:]"'\'']+|[[:space:]"'\'']+$/, "", v)
+                    print v
+                    exit
+                }
+            }
+        ' "$theme_dir/colors.toml")
+        [[ "$mode" == "light" ]] && return 0
+        [[ "$mode" == "dark" ]] && return 1
+        [[ -f "$theme_dir/light.mode" ]] && return 0
+    elif [[ -f "$HOME/.config/omarchy/current/theme/light.mode" ]]; then
+        return 0
+    fi
+    return 1
+}
+
 open_hooks_dir() {
-    if [[ -d ~/.config/omarchy/hooks/theme-set.d ]]; then
-        xdg-open ~/.config/omarchy/hooks/theme-set.d & disown
+    if [[ -d "$hooks_dir" ]]; then
+        xdg-open "$hooks_dir" & disown
     fi
 }
 
 get_hook_list() {
     enabled_hooks=()
     disabled_hooks=()
-    if [[ -d ~/.config/omarchy/hooks/theme-set.d ]]; then
-        for hook in ~/.config/omarchy/hooks/theme-set.d/*.sh; do
+    if [[ -d "$hooks_dir" ]]; then
+        for hook in "$hooks_dir"/*.sh; do
+            [[ -f "$hook" ]] || continue
             hook_name=$(basename "$hook" .sh)
             hook_name=${hook_name#*-}
             if [[ -x "$hook" ]]; then
@@ -59,8 +94,9 @@ enable_hooks() {
     IFS=' ' read -ra hooks_array <<< "$hooks"
     hooks_array=("${hooks_array[@]:1}")
     for new_hook in "${hooks_array[@]}"; do
-        if [[ -d ~/.config/omarchy/hooks/theme-set.d ]]; then
-            for old_hook in ~/.config/omarchy/hooks/theme-set.d/*.sh; do
+        if [[ -d "$hooks_dir" ]]; then
+            for old_hook in "$hooks_dir"/*.sh; do
+                [[ -f "$old_hook" ]] || continue
                 hook_name=$(basename "$old_hook" .sh)
                 hook_name=${hook_name#*-}
                 if [[ "$hook_name" == "$new_hook" ]]; then
@@ -81,8 +117,9 @@ disable_hooks() {
     IFS=' ' read -ra hooks_array <<< "$hooks"
     hooks_array=("${hooks_array[@]:1}")
     for new_hook in "${hooks_array[@]}"; do
-        if [[ -d ~/.config/omarchy/hooks/theme-set.d ]]; then
-            for old_hook in ~/.config/omarchy/hooks/theme-set.d/*.sh; do
+        if [[ -d "$hooks_dir" ]]; then
+            for old_hook in "$hooks_dir"/*.sh; do
+                [[ -f "$old_hook" ]] || continue
                 hook_name=$(basename "$old_hook" .sh)
                 hook_name=${hook_name#*-}
                 if [[ "$hook_name" == "$new_hook" ]]; then
@@ -109,7 +146,7 @@ post_enable() {
             echo -e "$(dot "muted")Please read the FAQ to disable Firefox theming."
         ;;
         "gtk")
-            if [ -f "$HOME/.config/omarchy/current/theme/light.mode" ]; then
+            if is_light_theme; then
                 gsettings set org.gnome.desktop.interface gtk-theme adw-gtk3-tmp
                 gsettings set org.gnome.desktop.interface gtk-theme adw-gtk3
             else
@@ -150,7 +187,7 @@ post_disable() {
             echo -e "$(dot "muted")Please read the FAQ to disable Firefox theming."
         ;;
         "gtk")
-            if [ -f "$HOME/.config/omarchy/current/theme/light.mode" ]; then
+            if is_light_theme; then
                 gsettings set org.gnome.desktop.interface gtk-theme Adwaita
             else
                 gsettings set org.gnome.desktop.interface gtk-theme Adwaita-dark

@@ -8,10 +8,10 @@ config_dir="$HOME/.config/qutebrowser"
 theme_dir="$config_dir/omarchy"
 draw_file="$theme_dir/draw.py"
 config_file="$config_dir/config.py"
-light_file="$HOME/.config/omarchy/current/theme/light.mode"
+light_file="${omarchy_theme_dir:-$HOME/.config/omarchy/current/theme}/light.mode"
 
 # Determine light/dark mode
-if [ -f "$light_file" ]; then
+if [ "${theme_mode:-}" = "light" ] || [ -f "$light_file" ]; then
     color_scheme="light"
 else
     color_scheme="dark"
@@ -26,7 +26,7 @@ fi
 mkdir -p "$theme_dir"
 
 # Derive alternating background shades for staggered rows
-if [ -f "$light_file" ]; then
+if [ "${theme_mode:-}" = "light" ] || [ -f "$light_file" ]; then
     secondary_background=$(change_shade "$primary_background" -5)
     tertiary_background=$(change_shade "$primary_background" -10)
 else

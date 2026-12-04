@@ -145,6 +145,27 @@ post_disable() {
             echo -e "$(dot "yellow")Discord themes cannot be automatically enabled/disabled."
             echo -e "$(dot "muted")Please enable in your Discord client's theme settings panel."
         ;;
+        "ferdium")
+            for ferdium_css in "${XDG_CONFIG_HOME:-$HOME/.config}/Ferdium/config/custom.css" "$HOME/.var/app/org.ferdium.Ferdium/config/Ferdium/config/custom.css"; do
+                if [[ -f "$ferdium_css" ]] && grep -qF "/* omarchy-theme-hook:start */" "$ferdium_css"; then
+                    tmp_file=$(mktemp)
+                    awk '
+                        $0 == "/* omarchy-theme-hook:start */" { skip=1; next }
+                        $0 == "/* omarchy-theme-hook:end */" { skip=0; next }
+                        !skip {
+                            if (!seen && /^[[:space:]]*$/) next
+                            seen=1
+                            print
+                        }
+                    ' "$ferdium_css" > "$tmp_file"
+                    if [[ -s "$tmp_file" ]]; then
+                        mv "$tmp_file" "$ferdium_css"
+                    else
+                        rm -f "$tmp_file" "$ferdium_css"
+                    fi
+                fi
+            done
+        ;;
         "firefox")
             echo -e "$(dot "yellow")Firefox themes cannot be automatically enabled/disabled."
             echo -e "$(dot "muted")Please read the FAQ to disable Firefox theming."

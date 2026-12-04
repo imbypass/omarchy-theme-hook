@@ -37,6 +37,7 @@ You can access it via the terminal by running `thctl`.
 - Cava
 - Cursor
 - Discord
+- Ferdium
 - Firefox
 - GTK (requires `adw-gtk-theme` from the AUR)
 - QT6

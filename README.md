@@ -43,6 +43,7 @@ You can access it via the terminal by running `thctl`.
 - Spotify
 - Steam
 - Superfile
+- Thunderbird
 - Vicinae
 - VS Code
 - Waybar

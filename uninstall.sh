@@ -36,6 +36,33 @@ if command -v qutebrowser >/dev/null 2>&1; then
     fi
 fi
 
+# Remove Thunderbird theme
+for tb_root in "$HOME/.thunderbird" "${XDG_CONFIG_HOME:-$HOME/.config}/thunderbird" "$HOME/.var/app/org.mozilla.Thunderbird/.thunderbird" "$HOME/.var/app/org.mozilla.Thunderbird/config/thunderbird"; do
+    [[ -d "$tb_root" ]] || continue
+    for tb_chrome in "$tb_root"/*/chrome; do
+        [[ -d "$tb_chrome" ]] || continue
+        rm -f "$tb_chrome/colors.css"
+        tb_css="$tb_chrome/userChrome.css"
+        if [[ -f "$tb_css" ]] && grep -qF "/* omarchy-theme-hook:start */" "$tb_css"; then
+            tmp_file=$(mktemp)
+            awk '
+                $0 == "/* omarchy-theme-hook:start */" { skip=1; next }
+                $0 == "/* omarchy-theme-hook:end */" { skip=0; next }
+                !skip {
+                    if (!seen && /^[[:space:]]*$/) next
+                    seen=1
+                    print
+                }
+            ' "$tb_css" > "$tmp_file"
+            if [[ -s "$tmp_file" ]]; then
+                mv "$tmp_file" "$tb_css"
+            else
+                rm -f "$tmp_file" "$tb_css"
+            fi
+        fi
+    done
+done
+
 # Remove Vicinae theme
 if command -v vicinae >/dev/null 2>&1; then
     vicinae theme set vicinae-dark > /dev/null 2>&1

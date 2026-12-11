@@ -1,6 +1,12 @@
 #!/bin/bash
 
-new_qt_file="$HOME/.config/omarchy/current/theme/qt6ct.conf"
+new_qt_file="${omarchy_theme_dir:-$HOME/.config/omarchy/current/theme}/qt6ct.conf"
+
+# Omarchy 4.6+ natively themes Qt apps via qtengine (omarchy-theme-set-qt).
+if [[ "${QT_QPA_PLATFORMTHEME:-}" == "qtengine" ]]; then
+    echo -e "\033[0;34m[SKIPPED]\e[0m Qt6ct (managed natively by qtengine). Skipping.."
+    exit 0
+fi
 
 if ! command -v qt6ct >/dev/null 2>&1; then
     skipped "Qt6ct"

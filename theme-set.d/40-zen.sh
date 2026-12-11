@@ -1,6 +1,6 @@
 #!/bin/bash
 
-output_file="$HOME/.config/omarchy/current/theme/zen.css"
+output_file="${omarchy_theme_dir:-$HOME/.config/omarchy/current/theme}/zen.css"
 
 # Detect available Zen launcher command across variants
 zen_cmd=""
@@ -27,13 +27,20 @@ done
 
 # fallback in case colors aren't in the environment
 if [[ -z "$primary_background" ]]; then
-    _colors_file="$HOME/.config/omarchy/current/theme/colors.toml"
-    _ec() { awk -v c="$1" '$1==c&&/=/{if(match($0,/#([0-9a-fA-F]{6})/)){print substr($0,RSTART+1,6);exit}}' "$_colors_file"; }
-    primary_background=$(_ec "background"); primary_foreground=$(_ec "foreground")
-    normal_white=$(_ec "color7");   bright_white=$(_ec "color15")
-    normal_red=$(_ec "color1");     normal_yellow=$(_ec "color3");  bright_yellow=$(_ec "color11")
-    normal_green=$(_ec "color2");   normal_cyan=$(_ec "color6")
-    normal_blue=$(_ec "color4");    normal_magenta=$(_ec "color5"); bright_red=$(_ec "color9")
+    _colors_file="${omarchy_theme_dir:-$HOME/.local/state/omarchy/current/theme}/colors.toml"
+    [[ -f "$_colors_file" ]] || _colors_file="$HOME/.config/omarchy/current/theme/colors.toml"
+    _ec() {
+        local _k _v
+        for _k in "$@"; do
+            _v=$(awk -F'=' -v c="$_k" '{k=$1;gsub(/^[[:space:]"'\'']+|[[:space:]"'\'']+$/,"",k);if(k==c&&match($0,/#([0-9a-fA-F]{6})/)){print substr($0,RSTART+1,6);exit}}' "$_colors_file")
+            [[ -n "$_v" ]] && { printf '%s\n' "$_v"; return 0; }
+        done
+    }
+    primary_background=$(_ec "background" "bg" "color0"); primary_foreground=$(_ec "foreground" "fg" "color7")
+    normal_white=$(_ec "color7" "light_foreground" "foreground"); bright_white=$(_ec "color15" "bright_foreground" "foreground")
+    normal_red=$(_ec "color1" "red"); normal_yellow=$(_ec "color3" "yellow"); bright_yellow=$(_ec "color11" "bright_yellow" "yellow")
+    normal_green=$(_ec "color2" "green"); normal_cyan=$(_ec "color6" "cyan")
+    normal_blue=$(_ec "color4" "blue"); normal_magenta=$(_ec "color5" "magenta" "purple"); bright_red=$(_ec "color9" "bright_red" "red")
 fi
 
 find_default_profile() {

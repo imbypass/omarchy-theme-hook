@@ -1,6 +1,9 @@
 #!/bin/bash
 
-output_file="$HOME/.config/omarchy/current/theme/vicinae.toml"
+output_file="${omarchy_theme_dir:-$HOME/.config/omarchy/current/theme}/vicinae.toml"
+
+omarchy_icon="/usr/share/omarchy/icon.png"
+[[ -f "$omarchy_icon" ]] || omarchy_icon="$HOME/.local/share/omarchy/icon.png"
 
 if ! command -v vicinae >/dev/null 2>&1; then
     skipped "Vicinae"
@@ -14,7 +17,7 @@ name = "Omarchy"
 description = "Follow your Omarchy system theme."
 variant = "dark"
 inherits = "vicinae-dark"
-icon = "$HOME/.local/share/omarchy/icon.png"
+icon = "$omarchy_icon"
 
 [colors.core]
 background = "#${primary_background}"

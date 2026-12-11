@@ -1,6 +1,6 @@
 #!/bin/bash
 
-output_file="$HOME/.config/omarchy/current/theme/firefox.css"
+output_file="${omarchy_theme_dir:-$HOME/.config/omarchy/current/theme}/firefox.css"
 
 if ! command -v firefox >/dev/null 2>&1; then
     skipped "Firefox"

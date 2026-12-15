@@ -38,6 +38,23 @@ if command -v qutebrowser >/dev/null 2>&1; then
     fi
 fi
 
+# Remove Ferdium theme
+for ferdium_css in "${XDG_CONFIG_HOME:-$HOME/.config}/Ferdium/config/custom.css" "$HOME/.var/app/org.ferdium.Ferdium/config/Ferdium/config/custom.css"; do
+    if [[ -f "$ferdium_css" ]] && grep -qF "/* omarchy-theme-hook:start */" "$ferdium_css"; then
+        tmp_file=$(mktemp)
+        awk '
+            $0 == "/* omarchy-theme-hook:start */" { skip=1; next }
+            $0 == "/* omarchy-theme-hook:end */" { skip=0; next }
+            !skip {
+                if (!seen && /^[[:space:]]*$/) next
+                seen=1
+                print
+            }
+        ' "$ferdium_css" > "$tmp_file"
+        if [[ -s "$tmp_file" ]]; then
+            mv "$tmp_file" "$ferdium_css"
+        else
+            rm -f "$tmp_file" "$ferdium_css"
 # Remove Teams for Linux theme
 for teams_dir in "${XDG_CONFIG_HOME:-$HOME/.config}/teams-for-linux" "$HOME/.var/app/com.github.IsmaelMartinez.teams_for_linux/config/teams-for-linux"; do
     rm -f "$teams_dir/omarchy.css"

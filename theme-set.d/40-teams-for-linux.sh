@@ -227,8 +227,8 @@ cat > "$output_file" << CSSEOF
   --colorNeutralBackground1: ${c_bg1} !important;
   --colorNeutralBackground2: ${c_bg2} !important;
   --colorNeutralBackground3: ${c_bg3} !important;
-  --colorNeutralBackground4: ${c_bg4} !important;
-  --colorNeutralBackground5: ${c_bg5} !important;
+  --colorNeutralBackground4: ${c_bg_rail} !important;
+  --colorNeutralBackground5: ${c_bg_rail} !important;
   --colorNeutralBackground6: ${c_bg6} !important;
   --colorNeutralBackground1Hover: ${c_bg2} !important;
   --colorNeutralBackground2Hover: ${c_bg3} !important;
@@ -297,6 +297,8 @@ cat > "$output_file" << CSSEOF
   --colorNeutralStrokeAccessibleHover: ${b_brand} !important;
   --colorNeutralStrokeAccessiblePressed: ${b_brand_pressed} !important;
   --colorNeutralStrokeAccessibleSelected: ${b_brand} !important;
+  --colorStrokeFocus1: ${c_bg1} !important;
+  --colorStrokeFocus2: ${b_brand} !important;
 
   --colorBrandBackground: ${b_brand_surface} !important;
   --colorBrandBackgroundHover: ${b_brand_surface_hover} !important;
@@ -460,8 +462,8 @@ cat > "$output_file" << CSSEOF
   word-spacing: -0.08em;
 }
 
-/* ── Razor-sharp 0px squared geometry on all UI boxes (keep avatars, presence dots & radios circular) ── */
-.fui-FluentProvider *:not(.fui-Avatar):not(.fui-Avatar *):not(.fui-PresenceBadge):not(.fui-PresenceBadge *):not([role="radio"]):not([role="radio"] *):not([role="switch"]):not([role="switch"] *):not([class*="Avatar"]):not([class*="avatar"]):not([class*="presence" i]):not([class*="Presence"]):not([class*="Status"]):not(img):not(svg):not(circle) {
+/* ── Razor-sharp 0px squared geometry on all UI boxes (keep avatars, presence dots, switches & radios circular/pill) ── */
+.fui-FluentProvider *:not(.fui-Avatar):not(.fui-Avatar *):not(.fui-PresenceBadge):not(.fui-PresenceBadge *):not(.fui-Switch):not(.fui-Switch *):not(.fui-Radio):not(.fui-Radio *):not([role="radio"]):not([role="radio"] *):not([role="switch"]):not([role="switch"] *):not([class*="Avatar"]):not([class*="avatar"]):not([class*="presence" i]):not([class*="Presence"]):not([class*="Status"]):not(img):not(svg):not(circle) {
   border-radius: 0px !important;
 }
 
@@ -485,11 +487,38 @@ cat > "$output_file" << CSSEOF
 .fui-FluentProvider .fui-NavDrawerBody,
 .fui-FluentProvider .fui-DrawerSurface,
 .fui-FluentProvider .fui-DrawerBody,
-.fui-FluentProvider nav[aria-label] {
+.fui-FluentProvider [data-tid="app-layout-area--nav"] nav[aria-label] {
   background-color: ${c_bg_rail} !important;
 }
 .fui-FluentProvider [data-tid="app-layout-area--nav"] {
   border-right: 1px solid ${c_stroke2} !important;
+}
+/* Hide only the Teams brand logo and Copilot icons in the left navigation rail / overlay drawer
+   (never match svg url(...) gradients, which Teams uses for hovered/active Fluent icons like Chat/People/Communities) */
+.fui-FluentProvider :is([data-tid="app-layout-area--nav"], .fui-NavDrawer, .fui-DrawerSurface) .fui-NavDrawerHeader,
+.fui-FluentProvider :is([data-tid="app-layout-area--nav"], .fui-NavDrawer, .fui-DrawerSurface) [data-tid*="teams-logo" i],
+.fui-FluentProvider :is([data-tid="app-layout-area--nav"], .fui-NavDrawer, .fui-DrawerSurface) [data-tid*="app-bar-logo" i],
+.fui-FluentProvider :is([data-tid="app-layout-area--nav"], .fui-NavDrawer, .fui-DrawerSurface) [data-tid="app-bar-header"],
+.fui-FluentProvider :is([data-tid="app-layout-area--nav"], .fui-NavDrawer, .fui-DrawerSurface) [data-tid*="copilot" i],
+.fui-FluentProvider :is([data-tid="app-layout-area--nav"], .fui-NavDrawer, .fui-DrawerSurface) [aria-label*="Copilot" i],
+.fui-FluentProvider :is([data-tid="app-layout-area--nav"], .fui-NavDrawer, .fui-DrawerSurface) [title*="Copilot" i],
+.fui-FluentProvider :is([data-tid="app-layout-area--nav"], .fui-NavDrawer, .fui-DrawerSurface) [aria-label^="Microsoft Teams" i],
+.fui-FluentProvider :is([data-tid="app-layout-area--nav"], .fui-NavDrawer, .fui-DrawerSurface) [title^="Microsoft Teams" i],
+.fui-FluentProvider :is([data-tid="app-layout-area--nav"], .fui-NavDrawer, .fui-DrawerSurface) [aria-label="Teams" i],
+.fui-FluentProvider :is([data-tid="app-layout-area--nav"], .fui-NavDrawer, .fui-DrawerSurface) [title="Teams" i],
+.fui-FluentProvider :is([data-tid="app-layout-area--nav"], .fui-NavDrawer, .fui-DrawerSurface) :is(button, a, [role="tab"], [role="button"], [role="menuitem"]):not([aria-label*="Chat" i]):not([aria-label*="Meet" i]):not([aria-label*="Reun" i]):not([aria-label*="People" i]):not([aria-label*="Contact" i]):not([aria-label*="Communit" i]):not([aria-label*="Comunidad" i]):not([aria-label*="Calendar" i]):not([aria-label*="Activity" i]):not([aria-label*="Actividad" i]):not([aria-label*="Upgrade" i]):has(img:not(.fui-Avatar__image), svg [fill^="#"]),
+.fui-FluentProvider :is([data-tid="app-layout-area--nav"], .fui-NavDrawer, .fui-DrawerSurface) header:has(img:not(.fui-Avatar__image), svg [fill^="#"]),
+.fui-FluentProvider :is([data-tid="app-layout-area--nav"], .fui-NavDrawer, .fui-DrawerSurface) div:not(:has(button)):not(:has([role="tab"])):has(img:not(.fui-Avatar__image), svg [fill^="#"]),
+.fui-FluentProvider :is([data-tid="app-layout-area--nav"], .fui-NavDrawer, .fui-DrawerSurface) li:has([aria-label*="Copilot" i], [title*="Copilot" i], [data-tid*="copilot" i], [aria-label^="Microsoft Teams" i], [title^="Microsoft Teams" i], [aria-label="Teams" i], [title="Teams" i], [data-tid*="teams-logo" i], [data-tid*="app-bar-logo" i], img:not(.fui-Avatar__image), svg [fill^="#"]):not(:has([aria-label*="Chat" i], [aria-label*="Meet" i], [aria-label*="People" i], [aria-label*="Communit" i], [aria-label*="Calendar" i], [aria-label*="Activity" i], [aria-label*="Upgrade" i])),
+.fui-FluentProvider :is([data-tid="app-layout-area--nav"], .fui-NavDrawer, .fui-DrawerSurface) [role="listitem"]:has([aria-label*="Copilot" i], [title*="Copilot" i], [data-tid*="copilot" i], [aria-label^="Microsoft Teams" i], [title^="Microsoft Teams" i], [aria-label="Teams" i], [title="Teams" i], [data-tid*="teams-logo" i], [data-tid*="app-bar-logo" i], img:not(.fui-Avatar__image), svg [fill^="#"]):not(:has([aria-label*="Chat" i], [aria-label*="Meet" i], [aria-label*="People" i], [aria-label*="Communit" i], [aria-label*="Calendar" i], [aria-label*="Activity" i], [aria-label*="Upgrade" i])),
+.fui-FluentProvider :is([data-tid="app-layout-area--nav"], .fui-NavDrawer, .fui-DrawerSurface) div:has(> button:only-of-type[aria-label*="Copilot" i]),
+.fui-FluentProvider :is([data-tid="app-layout-area--nav"], .fui-NavDrawer, .fui-DrawerSurface) div:has(> button:only-of-type[title*="Copilot" i]),
+.fui-FluentProvider :is([data-tid="app-layout-area--nav"], .fui-NavDrawer, .fui-DrawerSurface) div:has(> button:only-of-type[data-tid*="copilot" i]),
+.fui-FluentProvider :is([data-tid="app-layout-area--nav"], .fui-NavDrawer, .fui-DrawerSurface) div:has(> button:only-of-type[aria-label^="Microsoft Teams" i]),
+.fui-FluentProvider :is([data-tid="app-layout-area--nav"], .fui-NavDrawer, .fui-DrawerSurface) div:has(> button:only-of-type[aria-label="Teams" i]),
+.fui-FluentProvider :is([data-tid="app-layout-area--nav"], .fui-NavDrawer, .fui-DrawerSurface) div:has(> button:only-of-type:not([aria-label*="Chat" i]):not([aria-label*="Meet" i]):not([aria-label*="People" i]):not([aria-label*="Communit" i]):not([aria-label*="Calendar" i]):not([aria-label*="Activity" i]):not([aria-label*="Upgrade" i]) img:not(.fui-Avatar__image)),
+.fui-FluentProvider :is([data-tid="app-layout-area--nav"], .fui-NavDrawer, .fui-DrawerSurface) div:has(> button:only-of-type:not([aria-label*="Chat" i]):not([aria-label*="Meet" i]):not([aria-label*="People" i]):not([aria-label*="Communit" i]):not([aria-label*="Calendar" i]):not([aria-label*="Activity" i]):not([aria-label*="Upgrade" i]) svg [fill^="#"]) {
+  display: none !important;
 }
 
 /* ── Sidebar / chat list (darker surface matching IDE/shell chrome) ── */
@@ -627,21 +656,355 @@ cat > "$output_file" << CSSEOF
   display: none !important;
 }
 
-.fui-FluentProvider .fui-PopoverSurface,
 .fui-FluentProvider .fui-MenuPopover,
-.fui-FluentProvider .fui-DialogSurface,
 .fui-FluentProvider [data-tid="message-actions-toolbar"],
-.fui-FluentProvider [data-tid="reaction-picker-bar"],
-.fui-FluentProvider [role="menu"] {
+.fui-FluentProvider [data-tid="reaction-picker-bar"] {
   background-color: ${c_bg2} !important;
   border: 1px solid ${c_stroke1} !important;
   color: ${c_fg1} !important;
+}
+/* Popovers (user profile / Live Persona hover cards, pickers) & dialogs:
+   restore Fluent UI v9 dark-mode surface hierarchy so elevated card sections (c_bg2)
+   sit cleanly on darker canvas/recessed bands (c_bg1 / c_bg_rail) with zero muddy gray clashes */
+.fui-FluentProvider .fui-PopoverSurface:not(.fui-MenuPopover),
+.fui-FluentProvider .fui-DialogSurface,
+.fui-FluentProvider .ms-Callout,
+.fui-FluentProvider [role="dialog"]:has(a[href^="mailto:"]) {
+  background-color: ${c_bg1} !important;
+  border: 1px solid ${c_stroke1} !important;
+  color: ${c_fg1} !important;
+}
+.fui-FluentProvider .fui-PopoverSurface:not(.fui-MenuPopover),
+.fui-FluentProvider .fui-PopoverSurface:not(.fui-MenuPopover) .fui-FluentProvider,
+.fui-FluentProvider .fui-DialogSurface,
+.fui-FluentProvider .fui-DialogSurface .fui-FluentProvider,
+.fui-FluentProvider .ms-Callout,
+.fui-FluentProvider .ms-Callout .fui-FluentProvider,
+.fui-FluentProvider .ms-Layer .fui-FluentProvider,
+.fui-FluentProvider [role="dialog"] .fui-FluentProvider,
+.fui-FluentProvider [role="dialog"]:has(a[href^="mailto:"]),
+.fui-FluentProvider [data-portal-node="true"]:has(.fui-Avatar):not(:has([data-tid="chat-pane-list"])),
+.fui-FluentProvider [data-portal-node="true"]:has(.fui-Avatar):not(:has([data-tid="chat-pane-list"])) .fui-FluentProvider,
+.fui-FluentProvider [data-tid*="lpc" i],
+.fui-FluentProvider [data-tid*="lpc" i] .fui-FluentProvider,
+.fui-FluentProvider [class*="lpc" i],
+.fui-FluentProvider [class*="lpc" i] .fui-FluentProvider,
+.fui-FluentProvider [data-tid*="persona" i],
+.fui-FluentProvider [data-tid*="persona" i] .fui-FluentProvider,
+.fui-FluentProvider [data-tid*="profile-card" i],
+.fui-FluentProvider [data-tid*="profile-card" i] .fui-FluentProvider,
+.fui-FluentProvider [aria-label*="Profile card" i],
+.fui-FluentProvider [aria-label*="Profile card" i] .fui-FluentProvider,
+.fui-FluentProvider [aria-label*="Tarjeta de perfil" i],
+.fui-FluentProvider [aria-label*="Tarjeta de perfil" i] .fui-FluentProvider,
+.fui-PopoverSurface:not(.fui-MenuPopover) .fui-FluentProvider,
+[data-portal-node="true"]:has(.fui-Avatar) .fui-FluentProvider,
+body > div:has(.fui-Avatar):not(:has([data-tid="app-layout-area--main"])),
+body > div:has(.fui-Avatar):not(:has([data-tid="app-layout-area--main"])) .fui-FluentProvider,
+.ms-Callout .fui-FluentProvider,
+.ms-Layer .fui-FluentProvider {
+  --colorNeutralBackground1: ${c_bg2} !important;
+  --colorNeutralBackground1Hover: ${c_bg3} !important;
+  --colorNeutralBackground1Pressed: ${c_bg4} !important;
+  --colorNeutralBackground2: ${c_bg1} !important;
+  --colorNeutralBackground2Hover: ${c_bg2} !important;
+  --colorNeutralBackground3: ${c_bg1} !important;
+  --colorNeutralBackground4: ${c_bg_rail} !important;
+  --colorNeutralBackground5: ${c_bg_rail} !important;
+  --colorNeutralBackground6: ${c_bg3} !important;
+  --colorNeutralBackgroundStatic: ${c_bg2} !important;
+  --colorNeutralStroke2: ${c_stroke2} !important;
+}
+.fui-FluentProvider .fui-PopoverSurface:not(.fui-MenuPopover) .fui-PopoverSurface {
+  border: none !important;
+}
+/* Override Microsoft Live Persona Card's hardcoded #292929 dark-gray bands inside floating profile portals
+   (exclude main/sidebar/nav/titlebar trees and empty anchor/beak/trigger overlays over sidebar avatars) */
+:is([data-portal-node="true"], .fui-FluentProvider > div:not([data-tid]), body > div):has(.fui-Avatar):not(:has([data-tid="app-layout-area--main"])):not(:has([data-tid="app-layout-area--mid-nav"])):not(:has([data-tid="app-layout-area--nav"])):not(:has([data-tid="app-layout-area--title-bar"])):not(:has(.fui-MenuPopover)) :is([role="dialog"], [role="region"], .fui-PopoverSurface, .ms-Callout, .ms-Callout-main, section, article, [class*="card" i], [class*="lpc" i], [class*="surface" i]):not(:empty):not([class*="beak" i]):not([class*="trigger" i]):not([class*="target" i]):not([class*="overlay" i]),
+:is([data-portal-node="true"], .fui-FluentProvider > div:not([data-tid]), body > div):has(.fui-Avatar):not(:has([data-tid="app-layout-area--main"])):not(:has([data-tid="app-layout-area--mid-nav"])):not(:has([data-tid="app-layout-area--nav"])):not(:has([data-tid="app-layout-area--title-bar"])):not(:has(.fui-MenuPopover)) :is([role="dialog"], [role="region"], .fui-PopoverSurface, .ms-Callout, .ms-Callout-main, section, article, [class*="card" i], [class*="lpc" i]) div:not(:empty):not(.fui-Avatar):not(.fui-Avatar *):not([role="button"]):not([role="menuitem"]):not([class*="Avatar"]):not([class*="presence" i]):not([class*="Presence"]):not([class*="linkedin" i]):not([class*="beak" i]):not([class*="trigger" i]):not([class*="target" i]):not([class*="overlay" i]) {
+  background-color: ${c_bg1} !important;
+  border-color: ${c_stroke2} !important;
+}
+:is([data-portal-node="true"], .fui-FluentProvider > div:not([data-tid]), body > div):has(.fui-Avatar):not(:has([data-tid="app-layout-area--main"])):not(:has([data-tid="app-layout-area--mid-nav"])):not(:has([data-tid="app-layout-area--nav"])):not(:has([data-tid="app-layout-area--title-bar"])):not(:has(.fui-MenuPopover)) :is([role="dialog"], [role="region"], .fui-PopoverSurface, .ms-Callout) :is(button, [role="button"]):hover {
+  background-color: ${c_bg3} !important;
+}
+/* Clean single-frame popup menus (no nested double borders, no dark inset item boxes, no harsh white focus ring) */
+.fui-FluentProvider .fui-MenuPopover {
+  padding: 4px !important;
+}
+.fui-FluentProvider .fui-MenuList,
+.fui-FluentProvider .fui-PopoverSurface [role="menu"],
+.fui-FluentProvider .fui-MenuPopover [role="menu"],
+.fui-FluentProvider .fui-MenuGroup,
+.fui-FluentProvider [role="menu"] [role="group"] {
+  background-color: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+.fui-FluentProvider .fui-MenuItem,
+.fui-FluentProvider .fui-MenuItemLink,
+.fui-FluentProvider .fui-MenuItemCheckbox,
+.fui-FluentProvider .fui-MenuItemRadio,
+.fui-FluentProvider [role="menu"] [role="menuitem"],
+.fui-FluentProvider [role="menu"] [role="menuitemcheckbox"],
+.fui-FluentProvider [role="menu"] [role="menuitemradio"] {
+  background-color: transparent !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  color: ${c_fg1} !important;
+  padding: 6px 10px !important;
+  min-height: 30px !important;
+}
+.fui-FluentProvider .fui-MenuItem::after,
+.fui-FluentProvider .fui-MenuItemLink::after,
+.fui-FluentProvider .fui-MenuItemCheckbox::after,
+.fui-FluentProvider .fui-MenuItemRadio::after,
+.fui-FluentProvider [role="menu"] [role="menuitem"]::after,
+.fui-FluentProvider [role="menu"] [role="menuitemcheckbox"]::after,
+.fui-FluentProvider [role="menu"] [role="menuitemradio"]::after {
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+.fui-FluentProvider .fui-MenuItem:hover,
+.fui-FluentProvider .fui-MenuItem:focus-visible,
+.fui-FluentProvider .fui-MenuItem[data-fui-focus-visible],
+.fui-FluentProvider .fui-MenuItem[aria-expanded="true"],
+.fui-FluentProvider .fui-MenuItemLink:hover,
+.fui-FluentProvider .fui-MenuItemLink:focus-visible,
+.fui-FluentProvider .fui-MenuItemCheckbox:hover,
+.fui-FluentProvider .fui-MenuItemCheckbox:focus-visible,
+.fui-FluentProvider .fui-MenuItemRadio:hover,
+.fui-FluentProvider .fui-MenuItemRadio:focus-visible,
+.fui-FluentProvider [role="menu"] [role="menuitem"]:hover,
+.fui-FluentProvider [role="menu"] [role="menuitem"]:focus-visible,
+.fui-FluentProvider [role="menu"] [role="menuitem"][aria-expanded="true"],
+.fui-FluentProvider [role="menu"] [role="menuitemcheckbox"]:hover,
+.fui-FluentProvider [role="menu"] [role="menuitemradio"]:hover {
+  background-color: ${c_bg3} !important;
+  box-shadow: inset 2px 0 0 ${b_brand} !important;
+  color: ${c_fg1} !important;
+  outline: none !important;
+}
+.fui-FluentProvider .fui-MenuItem__icon,
+.fui-FluentProvider [role="menu"] [role="menuitem"] > span:first-child {
+  color: ${c_fg2} !important;
+}
+.fui-FluentProvider .fui-MenuItem:hover .fui-MenuItem__icon,
+.fui-FluentProvider .fui-MenuItem:focus-visible .fui-MenuItem__icon,
+.fui-FluentProvider .fui-MenuItem[aria-expanded="true"] .fui-MenuItem__icon {
+  color: ${b_brand} !important;
+}
+.fui-FluentProvider .fui-MenuItem__secondaryContent,
+.fui-FluentProvider .fui-MenuItem__submenuIndicator {
+  color: ${c_fg3} !important;
+  font-size: 11px !important;
+}
+.fui-FluentProvider .fui-MenuDivider,
+.fui-FluentProvider [role="menu"] [role="separator"] {
+  background-color: ${c_stroke2} !important;
+  border-color: ${c_stroke2} !important;
+  margin: 4px 0 !important;
+}
+/* Hide the "Upgrade" upsell item (and its trailing divider) in the top-right Settings & more menu */
+.fui-FluentProvider :is(.fui-MenuPopover, .fui-MenuList, [role="menu"]) :is(.fui-MenuItem, .fui-MenuItemLink, [role="menuitem"]):is([data-tid*="upgrade" i], [data-tid*="upsell" i], [data-tid*="freemium" i], [data-tid*="buy" i], [id*="upgrade" i], [id*="upsell" i], [aria-label*="Upgrade" i], [title*="Upgrade" i], [aria-label*="Actualizar" i], [aria-label*="Mejorar" i], [href*="upgrade" i], [href*="compare-plans" i]),
+.fui-FluentProvider :is(.fui-MenuPopover, .fui-MenuList, [role="menu"]) :is(.fui-MenuItem, .fui-MenuItemLink, [role="menuitem"]):is([data-tid*="upgrade" i], [data-tid*="upsell" i], [data-tid*="freemium" i], [data-tid*="buy" i], [id*="upgrade" i], [id*="upsell" i], [aria-label*="Upgrade" i], [title*="Upgrade" i], [aria-label*="Actualizar" i], [aria-label*="Mejorar" i], [href*="upgrade" i], [href*="compare-plans" i]) + :is(.fui-MenuDivider, [role="separator"]),
+.fui-FluentProvider :is(.fui-MenuList, [role="menu"]):has(.fui-MenuItem__secondaryContent):has(.fui-MenuItem__submenuIndicator):has(.fui-MenuDivider, [role="separator"]) > :first-child:not(:has(.fui-MenuItem__secondaryContent)),
+.fui-FluentProvider :is(.fui-MenuList, [role="menu"]):has(.fui-MenuItem__secondaryContent):has(.fui-MenuItem__submenuIndicator):has(.fui-MenuDivider, [role="separator"]) > :first-child:not(:has(.fui-MenuItem__secondaryContent)) + :is(.fui-MenuDivider, [role="separator"]) {
+  display: none !important;
+}
+
+/* ── Settings page, breadcrumbs, vertical tabs, cards, dropdowns, switches & tags ── */
+/* Restore Fluent UI v9 dark-mode surface hierarchy inside Settings:
+   Background1 (elevated cards) > Background2 (page canvas) > Background3/4 (nav rail) */
+.fui-FluentProvider [data-tid*="settings" i],
+.fui-FluentProvider [data-tid="app-layout-area--main"]:has([role="tablist"][aria-orientation="vertical"]) {
+  --colorNeutralBackground1: ${c_bg2} !important;
+  --colorNeutralBackground1Hover: ${c_bg3} !important;
+  --colorNeutralBackground1Pressed: ${c_bg4} !important;
+  --colorNeutralBackground2: ${c_bg1} !important;
+  --colorNeutralBackground2Hover: ${c_bg2} !important;
+  --colorNeutralBackground3: ${c_bg_rail} !important;
+  --colorNeutralBackground4: ${c_bg_rail} !important;
+}
+.fui-FluentProvider .fui-Breadcrumb,
+.fui-FluentProvider .fui-Breadcrumb *,
+.fui-FluentProvider [data-tid="app-layout-area--main"] nav[aria-label],
+.fui-FluentProvider [data-tid="app-layout-area--main"] nav[aria-label] *,
+.fui-FluentProvider [data-tid*="settings" i] [aria-current="page"],
+.fui-FluentProvider [data-tid*="settings" i] [aria-current="true"] {
+  background-color: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: ${c_fg1} !important;
+}
+/* Settings left navigation rail (matches chat sidebar surface + active accent stripe) */
+.fui-FluentProvider [data-tid="settings-nav"],
+.fui-FluentProvider [data-tid="settings-sidebar"],
+.fui-FluentProvider [data-tid="settings-navigation"],
+.fui-FluentProvider [data-tid="app-layout-area--main"]:has([role="tablist"][aria-orientation="vertical"]) div:has([role="tablist"][aria-orientation="vertical"]):not(:has([role="tabpanel"])):not(:has([aria-current="page"])) {
+  background-color: ${c_bg_rail} !important;
+}
+.fui-FluentProvider [data-tid="app-layout-area--main"]:has([role="tablist"][aria-orientation="vertical"]) > div > div:has([role="tablist"][aria-orientation="vertical"]):not(:has([role="tabpanel"])):not(:has([aria-current="page"])),
+.fui-FluentProvider [data-tid="settings-nav"],
+.fui-FluentProvider [data-tid="settings-sidebar"] {
+  border-right: 1px solid ${c_stroke2} !important;
+}
+.fui-FluentProvider [role="tablist"][aria-orientation="vertical"] [role="tab"],
+.fui-FluentProvider [data-tid*="settings" i] [role="tab"] {
+  background-color: transparent !important;
+  border: none !important;
+  color: ${c_fg2} !important;
+}
+.fui-FluentProvider [role="tablist"][aria-orientation="vertical"] [role="tab"]:hover,
+.fui-FluentProvider [data-tid*="settings" i] [role="tab"]:hover {
+  background-color: ${c_bg2} !important;
+  border: none !important;
+  color: ${c_fg1} !important;
+}
+.fui-FluentProvider [role="tablist"][aria-orientation="vertical"] [role="tab"][aria-selected="true"],
+.fui-FluentProvider [data-tid*="settings" i] [role="tab"][aria-selected="true"] {
+  background-color: color-mix(in srgb, ${b_brand} 20%, ${c_bg2}) !important;
+  border: none !important;
+  box-shadow: inset 3px 0 0 ${b_brand} !important;
+  color: ${c_fg1} !important;
+}
+.fui-FluentProvider [role="tablist"][aria-orientation="vertical"] [role="tab"][aria-selected="true"]::before,
+.fui-FluentProvider [role="tablist"][aria-orientation="vertical"] [role="tab"][aria-selected="true"]::after,
+.fui-FluentProvider [data-tid*="settings" i] [role="tab"][aria-selected="true"]::before,
+.fui-FluentProvider [data-tid*="settings" i] [role="tab"][aria-selected="true"]::after {
+  border-color: transparent !important;
+  background-color: transparent !important;
+}
+.fui-FluentProvider [role="tablist"][aria-orientation="vertical"] [role="tab"][aria-selected="true"] svg,
+.fui-FluentProvider [data-tid*="settings" i] [role="tab"][aria-selected="true"] svg {
+  color: ${b_brand} !important;
+}
+
+/* Elevated Settings & Fluent cards (distinct c_bg2 surface on c_bg1 canvas) */
+.fui-FluentProvider .fui-Card,
+.fui-FluentProvider [data-tid*="settings-section" i],
+.fui-FluentProvider [data-tid*="settings-card" i],
+.fui-FluentProvider [role="tabpanel"] > div > section,
+.fui-FluentProvider [role="tabpanel"] > div > div > section,
+.fui-FluentProvider [role="tabpanel"] [role="region"]:not([role="tabpanel"] [role="region"] [role="region"]) {
+  background-color: ${c_bg2} !important;
+  border: 1px solid ${c_stroke2} !important;
+  color: ${c_fg1} !important;
+}
+
+/* Recessed dropdowns, comboboxes & selects inside cards (no double underline or nested box) */
+.fui-FluentProvider .fui-Dropdown,
+.fui-FluentProvider .fui-Combobox,
+.fui-FluentProvider .fui-Select,
+.fui-FluentProvider [data-tid*="settings" i] [role="combobox"] {
+  background-color: ${c_bg1} !important;
+  border: 1px solid ${c_stroke1} !important;
+  color: ${c_fg1} !important;
+}
+.fui-FluentProvider .fui-Dropdown:hover,
+.fui-FluentProvider .fui-Dropdown:focus-within,
+.fui-FluentProvider .fui-Combobox:hover,
+.fui-FluentProvider .fui-Combobox:focus-within,
+.fui-FluentProvider .fui-Select:hover,
+.fui-FluentProvider .fui-Select:focus-within,
+.fui-FluentProvider [data-tid*="settings" i] [role="combobox"]:hover,
+.fui-FluentProvider [data-tid*="settings" i] [role="combobox"]:focus-within {
+  border-color: ${b_brand} !important;
+}
+.fui-FluentProvider .fui-Dropdown::after,
+.fui-FluentProvider .fui-Combobox::after,
+.fui-FluentProvider .fui-Select::after {
+  display: none !important;
+}
+.fui-FluentProvider .fui-Dropdown__button,
+.fui-FluentProvider .fui-Combobox__input,
+.fui-FluentProvider .fui-Select__select,
+.fui-FluentProvider [data-tid*="settings" i] [role="combobox"] input,
+.fui-FluentProvider [data-tid*="settings" i] .fui-Combobox [role="combobox"],
+.fui-FluentProvider [data-tid*="settings" i] .fui-Dropdown [role="combobox"] {
+  background-color: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: ${c_fg1} !important;
+}
+.fui-FluentProvider .fui-Listbox,
+.fui-FluentProvider [role="listbox"] {
+  background-color: ${c_bg2} !important;
+  border: 1px solid ${c_stroke1} !important;
+  padding: 4px !important;
+  color: ${c_fg1} !important;
+}
+.fui-FluentProvider .fui-PopoverSurface .fui-Listbox,
+.fui-FluentProvider .fui-PopoverSurface [role="listbox"] {
+  background-color: transparent !important;
+  border: none !important;
+  padding: 0 !important;
+}
+.fui-FluentProvider .fui-Option,
+.fui-FluentProvider [role="listbox"] [role="option"] {
+  background-color: transparent !important;
+  border: none !important;
+  color: ${c_fg1} !important;
+  padding: 6px 10px !important;
+}
+.fui-FluentProvider .fui-Option:hover,
+.fui-FluentProvider .fui-Option[aria-selected="true"],
+.fui-FluentProvider [role="listbox"] [role="option"]:hover,
+.fui-FluentProvider [role="listbox"] [role="option"][aria-selected="true"] {
+  background-color: ${c_bg3} !important;
+  box-shadow: inset 2px 0 0 ${b_brand} !important;
+}
+
+/* Tags / chips (e.g. "English" in Translation settings) */
+.fui-FluentProvider .fui-Tag,
+.fui-FluentProvider .fui-InteractionTag {
+  background-color: color-mix(in srgb, ${b_brand} 16%, ${c_bg3}) !important;
+  border: 1px solid ${c_stroke1} !important;
+  color: ${c_fg1} !important;
+}
+.fui-FluentProvider .fui-InteractionTagPrimary,
+.fui-FluentProvider .fui-InteractionTagSecondary {
+  background-color: transparent !important;
+  border: none !important;
+  color: ${c_fg1} !important;
+}
+
+/* Pill switches & circular radios (keep track/knob geometry cohesive) */
+.fui-FluentProvider .fui-Switch__indicator {
+  border-radius: 999px !important;
+  border-color: ${c_stroke1} !important;
+}
+.fui-FluentProvider .fui-Switch__input:checked ~ .fui-Switch__indicator {
+  background-color: ${b_brand} !important;
+  border-color: ${b_brand} !important;
+  color: ${b_on_brand} !important;
+}
+.fui-FluentProvider .fui-Radio__indicator {
+  border-radius: 50% !important;
+}
+
+/* Standard secondary buttons inside Settings cards & dialogs */
+.fui-FluentProvider .fui-Card .fui-Button:not(.fui-Button--primary):not(.fui-Button--subtle):not(.fui-Button--transparent),
+.fui-FluentProvider [role="tabpanel"] .fui-Button:not(.fui-Button--primary):not(.fui-Button--subtle):not(.fui-Button--transparent),
+.fui-FluentProvider .fui-DialogSurface .fui-Button:not(.fui-Button--primary):not(.fui-Button--subtle):not(.fui-Button--transparent) {
+  background-color: ${c_bg1} !important;
+  border: 1px solid ${c_stroke1} !important;
+  color: ${c_fg1} !important;
+}
+.fui-FluentProvider .fui-Card .fui-Button:not(.fui-Button--primary):not(.fui-Button--subtle):not(.fui-Button--transparent):hover,
+.fui-FluentProvider [role="tabpanel"] .fui-Button:not(.fui-Button--primary):not(.fui-Button--subtle):not(.fui-Button--transparent):hover,
+.fui-FluentProvider .fui-DialogSurface .fui-Button:not(.fui-Button--primary):not(.fui-Button--subtle):not(.fui-Button--transparent):hover {
+  background-color: ${c_bg3} !important;
+  border-color: ${b_brand} !important;
 }
 .fui-FluentProvider .fui-Tooltip__content,
 .fui-FluentProvider [role="tooltip"] {
   background-color: ${c_bg3} !important;
   border: 1px solid ${c_stroke1} !important;
   color: ${c_fg1} !important;
+  pointer-events: none !important;
 }
 
 /* Keep all input & quick-reply placeholders legible on dark/light surfaces */
@@ -791,30 +1154,42 @@ cat > "$output_file" << CSSEOF
   max-width: min(520px, 38vw) !important;
   box-sizing: border-box !important;
 }
-/* Group chats: compact 20px avatar inline with the author header above the box,
-   and align BOTH first and consecutive messages onto one exact vertical left rail */
+/* Preserve Teams' native horizontal alignment on first + continuation messages across
+   group chats, 1-on-1 chats, half-screen and fullscreen (never override margin-left or
+   change .fui-ChatMessage__avatar away from Teams' native out-of-flow positioning) */
 .fui-FluentProvider [data-tid="message-pane-body"]:has(.fui-ChatMessage__avatar) .fui-ChatMessage:has(.fui-ChatMessage__avatar) .fui-ChatMessage__body {
-  margin-left: -30px !important;
   margin-top: 6px !important;
 }
 .fui-FluentProvider [data-tid="message-pane-body"]:has(.fui-ChatMessage__avatar) .fui-ChatMessage:not(:has(.fui-ChatMessage__avatar)) .fui-ChatMessage__body {
-  margin-left: -34px !important;
   margin-top: -3px !important;
   padding-top: 3px !important;
 }
-.fui-FluentProvider .fui-ChatMessage:has(.fui-ChatMessage__avatar) .fui-ChatMessage__author {
-  margin-left: -2px !important;
+.fui-FluentProvider .fui-ChatMessage:has(.fui-ChatMessage__avatar) .fui-ChatMessage__author:not(:has([data-tid="message-author-name"])),
+.fui-FluentProvider .fui-ChatMessage:has(.fui-ChatMessage__avatar) [data-tid="message-author-name"]:not([data-tid="quoted-reply-card"] *),
+.fui-FluentProvider [data-tid="chat-pane-item"]:has(.fui-ChatMessage__avatar) [data-tid="message-author-name"]:not([data-tid="quoted-reply-card"] *) {
+  display: inline-block !important;
+  padding-left: 30px !important;
   margin-bottom: 2px !important;
 }
+/* 1-on-1 chats hide message avatars only at narrower window widths (<=1120px) and show them
+   again in fullscreen (>1120px); remove the 30px author indent ONLY when avatars are hidden */
+@media (max-width: 1120px) {
+  .fui-FluentProvider:has([data-tid="entity-header"] [aria-label*="Available" i], [data-tid="entity-header"] [aria-label*="Disponible" i], [data-tid="entity-header"] [aria-label*="Online" i], [data-tid="entity-header"] [aria-label*="En línea" i], [data-tid="entity-header"] [aria-label*="Away" i], [data-tid="entity-header"] [aria-label*="Ausente" i], [data-tid="entity-header"] [aria-label*="Be right back" i], [data-tid="entity-header"] [aria-label*="Busy" i], [data-tid="entity-header"] [aria-label*="Ocupad" i], [data-tid="entity-header"] [aria-label*="Do not disturb" i], [data-tid="entity-header"] [aria-label*="No molestar" i], [data-tid="entity-header"] [aria-label*="In a call" i], [data-tid="entity-header"] [aria-label*="In a meeting" i], [data-tid="entity-header"] [aria-label*="Out of office" i], [data-tid="entity-header"] [aria-label*="Offline" i], [data-tid="entity-header"] [aria-label*="Desconectad" i], [data-tid="entity-header"] [aria-label*="Unknown" i]) [data-tid="message-pane-body"] .fui-ChatMessage :is(.fui-ChatMessage__author, [data-tid="message-author-name"]):not([data-tid="quoted-reply-card"] *),
+  .fui-FluentProvider:has([data-tid="entity-header"] [aria-label*="Available" i], [data-tid="entity-header"] [aria-label*="Disponible" i], [data-tid="entity-header"] [aria-label*="Online" i], [data-tid="entity-header"] [aria-label*="En línea" i], [data-tid="entity-header"] [aria-label*="Away" i], [data-tid="entity-header"] [aria-label*="Ausente" i], [data-tid="entity-header"] [aria-label*="Be right back" i], [data-tid="entity-header"] [aria-label*="Busy" i], [data-tid="entity-header"] [aria-label*="Ocupad" i], [data-tid="entity-header"] [aria-label*="Do not disturb" i], [data-tid="entity-header"] [aria-label*="No molestar" i], [data-tid="entity-header"] [aria-label*="In a call" i], [data-tid="entity-header"] [aria-label*="In a meeting" i], [data-tid="entity-header"] [aria-label*="Out of office" i], [data-tid="entity-header"] [aria-label*="Offline" i], [data-tid="entity-header"] [aria-label*="Desconectad" i], [data-tid="entity-header"] [aria-label*="Unknown" i]) [data-tid="chat-pane-item"] [data-tid="message-author-name"]:not([data-tid="quoted-reply-card"] *) {
+    padding-left: 0 !important;
+  }
+  .fui-FluentProvider:has([data-tid="entity-header"] [aria-label*="Available" i], [data-tid="entity-header"] [aria-label*="Disponible" i], [data-tid="entity-header"] [aria-label*="Online" i], [data-tid="entity-header"] [aria-label*="En línea" i], [data-tid="entity-header"] [aria-label*="Away" i], [data-tid="entity-header"] [aria-label*="Ausente" i], [data-tid="entity-header"] [aria-label*="Be right back" i], [data-tid="entity-header"] [aria-label*="Busy" i], [data-tid="entity-header"] [aria-label*="Ocupad" i], [data-tid="entity-header"] [aria-label*="Do not disturb" i], [data-tid="entity-header"] [aria-label*="No molestar" i], [data-tid="entity-header"] [aria-label*="In a call" i], [data-tid="entity-header"] [aria-label*="In a meeting" i], [data-tid="entity-header"] [aria-label*="Out of office" i], [data-tid="entity-header"] [aria-label*="Offline" i], [data-tid="entity-header"] [aria-label*="Desconectad" i], [data-tid="entity-header"] [aria-label*="Unknown" i]) [data-tid="message-pane-body"] .fui-ChatMessage:has(.fui-ChatMessage__avatar) .fui-ChatMessage__body {
+    margin-top: 2px !important;
+  }
+}
 .fui-FluentProvider .fui-ChatMessage__avatar {
-  position: relative !important;
   z-index: 2 !important;
-  width: 20px !important;
-  height: 20px !important;
-  min-width: 20px !important;
-  align-self: start !important;
-  transform: translate(-10px, -25px) !important;
+  text-align: right !important;
   overflow: visible !important;
+}
+.fui-FluentProvider .fui-ChatMessage__avatar > * {
+  margin-left: auto !important;
+  transform: translate(20px, -23px) !important;
 }
 .fui-FluentProvider .fui-ChatMessage__avatar .fui-Avatar,
 .fui-FluentProvider .fui-ChatMessage__avatar [class*="Avatar"] {
@@ -826,12 +1201,30 @@ cat > "$output_file" << CSSEOF
   letter-spacing: -0.04em !important;
 }
 
-/* Allow continuation messages to close the vertical gap without clipping */
-.fui-FluentProvider [data-tid="chat-pane-item"]:has(.fui-ChatMessage),
-.fui-FluentProvider div:has(> [data-tid="chat-pane-item"] .fui-ChatMessage),
-.fui-FluentProvider div:has(> .fui-ChatMessage),
-.fui-FluentProvider .fui-ChatMessage {
+/* Keep message bubbles, quoted replies and inner wrappers from trapping wheel scroll events */
+.fui-FluentProvider .fui-ChatMessage,
+.fui-FluentProvider .fui-ChatMessage__body,
+.fui-FluentProvider .fui-ChatMessage__body > div,
+.fui-FluentProvider .fui-ChatMyMessage__body,
+.fui-FluentProvider .fui-ChatMyMessage__body > div,
+.fui-FluentProvider [data-tid="chat-pane-message"],
+.fui-FluentProvider [data-tid="message-body-content"],
+.fui-FluentProvider [data-tid="message-body-content"] > div,
+.fui-FluentProvider [data-tid="quoted-reply-root"],
+.fui-FluentProvider [data-tid="quoted-reply-card"] {
   overflow: visible !important;
+  overscroll-behavior: auto !important;
+  overflow-wrap: anywhere !important;
+}
+
+/* Keep the floating hover reaction toolbar slightly more compact without overriding Floating UI's transform */
+.fui-FluentProvider [data-tid="message-actions-toolbar"] {
+  opacity: 0.92 !important;
+  padding: 0 3px !important;
+  gap: 1px !important;
+}
+.fui-FluentProvider [data-tid="message-actions-toolbar"]:hover {
+  opacity: 1 !important;
 }
 
 /* Message authors, timestamps, date dividers, links, mentions & code */
@@ -849,6 +1242,11 @@ cat > "$output_file" << CSSEOF
 .fui-FluentProvider .fui-ChatMyMessage__timestamp {
   color: #${normal_yellow} !important;
   font-size: 11px !important;
+}
+/* Hide redundant timestamps on fused continuation messages (avoids duplicate time & hover row-height jitter) */
+.fui-FluentProvider [data-tid="message-pane-body"]:has(.fui-ChatMessage__avatar) .fui-ChatMessage:not(:has(.fui-ChatMessage__avatar)) .fui-ChatMessage__timestamp,
+.fui-FluentProvider [data-tid="message-pane-body"]:has(.fui-ChatMessage__avatar) .fui-ChatMessage:not(:has(.fui-ChatMessage__avatar)) time {
+  display: none !important;
 }
 .fui-FluentProvider [data-tid="message-divider"],
 .fui-FluentProvider [data-tid="message-pane-body"] .fui-Divider {

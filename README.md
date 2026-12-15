@@ -44,6 +44,7 @@ You can access it via the terminal by running `thctl`.
 - Spotify
 - Steam
 - Superfile
+- Teams for Linux
 - Vicinae
 - VS Code
 - Waybar

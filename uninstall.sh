@@ -7,9 +7,11 @@ omarchy-show-logo
 echo "Uninstalling theme hook.."
 
 rm -rf /tmp/theme-hook/
+rm -rf $HOME/.local/bin/thctl
 rm -rf $HOME/.local/share/omarchy/bin/thctl
 rm -rf $HOME/.config/omarchy/hooks/theme-set.d/
 rm -rf $HOME/.config/omarchy/hooks/theme-set
+rm -rf $HOME/.config/omarchy/hooks/theme-set.lib.sh
 
 echo "Attempting to unapply theme hook.."
 
@@ -25,6 +27,16 @@ fi
 
 # Remove GTK theme
 gsettings set org.gnome.desktop.interface gtk-theme Adwaita > /dev/null 2>&1
+
+# Remove Qutebrowser theme
+if command -v qutebrowser >/dev/null 2>&1; then
+    rm -rf "$HOME/.config/qutebrowser/omarchy"
+    config_file="$HOME/.config/qutebrowser/config.py"
+    if [[ -f "$config_file" ]]; then
+        sed -i '/import omarchy\.draw/d' "$config_file"
+        sed -i '/omarchy\.draw\.apply(c)/d' "$config_file"
+    fi
+fi
 
 # Remove Vicinae theme
 if command -v vicinae >/dev/null 2>&1; then

@@ -1,29 +1,92 @@
 #!/bin/bash
 
-output_file="$HOME/.config/omarchy/current/theme/firefox.css"
+output_file="${omarchy_theme_dir:-$HOME/.config/omarchy/current/theme}/firefox.css"
 
 if ! command -v firefox >/dev/null 2>&1; then
     skipped "Firefox"
 fi
 
 find_default_profile() {
-    awk -F= '
-        /^\[Install/ { in_install=1 }
-        in_install && /^Default=/ { print $2; exit }
-    ' "$HOME/.mozilla/firefox/profiles.ini"
+    local ini="$1/profiles.ini"
+    local prof
+    prof=$(awk '
+        { sub(/\r$/, "") }
+        /^\[Install/ { in_install=1; next }
+        /^\[/ { in_install=0 }
+        in_install && /^Default=/ { sub(/^Default=/, ""); print; exit }
+    ' "$ini")
+    if [[ -z "$prof" ]]; then
+        prof=$(awk '
+            { sub(/\r$/, "") }
+            /^\[Profile/ { path=""; is_def=0; next }
+            /^\[/ { path=""; is_def=0 }
+            /^Path=/ { path=$0; sub(/^Path=/, "", path) }
+            /^Default=1$/ { is_def=1 }
+            is_def && path != "" { print path; exit }
+        ' "$ini")
+    fi
+    printf '%s\n' "$prof"
 }
-default_profile="$HOME/.mozilla/firefox/$(find_default_profile)"
+
+resolve_firefox_profile() {
+    local candidate_roots=(
+        "$HOME/.mozilla/firefox"
+        "${XDG_CONFIG_HOME:-$HOME/.config}/mozilla/firefox"
+        "$HOME/.var/app/org.mozilla.firefox/.mozilla/firefox"
+        "$HOME/.var/app/org.mozilla.firefox/config/mozilla/firefox"
+    )
+    local first_valid=""
+    local root rel prof
+
+    for root in "${candidate_roots[@]}"; do
+        [[ -f "$root/profiles.ini" ]] || continue
+        rel=$(find_default_profile "$root")
+        [[ -n "$rel" ]] || continue
+        if [[ "$rel" == /* ]]; then
+            prof="$rel"
+        else
+            prof="$root/$rel"
+        fi
+        [[ -d "$prof" ]] || continue
+
+        if [[ -L "$prof/lock" ]]; then
+            printf '%s\n' "$prof"
+            return 0
+        fi
+        [[ -z "$first_valid" ]] && first_valid="$prof"
+    done
+
+    if [[ -n "$first_valid" ]]; then
+        printf '%s\n' "$first_valid"
+        return 0
+    fi
+    return 1
+}
+
+if ! default_profile=$(resolve_firefox_profile); then
+    skipped "Firefox profile"
+fi
 
 enable_userchrome() {
-    local prefs_file="$default_profile/prefs.js"
     local pref_name="toolkit.legacyUserProfileCustomizations.stylesheets"
+    local pref_line="user_pref(\"${pref_name}\", true);"
+    local user_js="$default_profile/user.js"
+    local prefs_file="$default_profile/prefs.js"
 
-    if grep -q "user_pref(\"$pref_name\"" "$prefs_file"; then
-        if grep -q "user_pref(\"$pref_name\", false)" "$prefs_file"; then
-            sed -i.bak "s/user_pref(\"$pref_name\", false);/user_pref(\"$pref_name\", true);/" "$prefs_file"
+    if [[ ! -f "$user_js" ]] || ! grep -qF "$pref_name" "$user_js"; then
+        printf '%s\n' "$pref_line" >> "$user_js"
+    elif grep -q "user_pref(\"$pref_name\", false)" "$user_js"; then
+        sed -i "s/user_pref(\"$pref_name\", false);/user_pref(\"$pref_name\", true);/" "$user_js"
+    fi
+
+    if ! pgrep -x "firefox" >/dev/null 2>&1 && [[ -f "$prefs_file" ]]; then
+        if grep -q "user_pref(\"$pref_name\"" "$prefs_file"; then
+            if grep -q "user_pref(\"$pref_name\", false)" "$prefs_file"; then
+                sed -i "s/user_pref(\"$pref_name\", false);/user_pref(\"$pref_name\", true);/" "$prefs_file"
+            fi
+        else
+            printf '%s\n' "$pref_line" >> "$prefs_file"
         fi
-    else
-        echo "user_pref(\"$pref_name\", true);" >> "$prefs_file"
     fi
 }
 enable_userchrome

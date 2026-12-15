@@ -121,11 +121,11 @@ post_enable() {
             echo -e "$(dot "muted")Please read the FAQ to disable Firefox theming."
         ;;
         "gtk")
+            if [ -f "$HOME/.config/omarchy/current/theme/light.mode" ]; then
             if light_mode; then
                 gsettings set org.gnome.desktop.interface gtk-theme adw-gtk3-tmp
                 gsettings set org.gnome.desktop.interface gtk-theme adw-gtk3
             else
-                gsettings set org.gnome.desktop.interface gtk-theme adw-gtk3-tmp-dark
                 gsettings set org.gnome.desktop.interface gtk-theme adw-gtk3-dark
             fi
         ;;

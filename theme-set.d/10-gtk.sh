@@ -1,5 +1,9 @@
 #!/bin/bash
 
+output_file="$HOME/.config/omarchy/current/theme/gtk.css"
+light_file="$HOME/.config/omarchy/current/theme/light.mode"
+gtk3_dir="${XDG_CONFIG_HOME:-$HOME/.config}/gtk-3.0"
+gtk4_dir="${XDG_CONFIG_HOME:-$HOME/.config}/gtk-4.0"
 source "${THEME_HOOK_LIB:-$HOME/.config/omarchy/hooks/theme-set.lib.sh}"
 
 output_file="$omarchy_theme_dir/gtk.css"
@@ -187,6 +191,35 @@ if [ ! -d "$gtk4_dir" ]; then
     mkdir -p "$gtk4_dir"
 fi
 
+if [ -f "$output_file" ]; then
+    if [ -f "$gtk3_file" ] && [ ! -f "$gtk3_dir/gtk.css.backup" ]; then
+        cp "$gtk3_file" "$gtk3_dir/gtk.css.backup"
+    fi
+    cp -f "$output_file" "$gtk3_file"
+
+    if [ -f "$gtk4_file" ] && [ ! -f "$gtk4_dir/gtk.css.backup" ]; then
+        cp "$gtk4_file" "$gtk4_dir/gtk.css.backup"
+    fi
+    cp -f "$output_file" "$gtk4_file"
+else
+    create_dynamic_theme
+    cp -f "$output_file" "$gtk3_file"
+    cp -f "$output_file" "$gtk4_file"
+fi
+
+# Preserve Omarchy 4.6's GTK4 glass backdrop blur block when Window Glassy is enabled.
+# Markers match /usr/share/omarchy/bin/omarchy-theme-set-glass so toggling glassy off removes it cleanly.
+omarchy_state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/omarchy"
+omarchy_path="${OMARCHY_PATH:-/usr/share/omarchy}"
+glass_css="$omarchy_path/default/gtk/glass.css"
+if [[ -f "$omarchy_state_dir/toggles/hypr/window-glassy.lua" && -f "$glass_css" ]]; then
+    if ! grep -qF "/* omarchy-glass begin" "$gtk4_file" 2>/dev/null; then
+        if [[ -s "$gtk4_file" && -n $(tail -c 1 "$gtk4_file") ]]; then
+            printf '\n/* omarchy-glass begin after a line without a newline */\n@import url("file://%s");\n/* omarchy-glass end */\n' "$glass_css" >> "$gtk4_file"
+        else
+            printf '/* omarchy-glass begin */\n@import url("file://%s");\n/* omarchy-glass end */\n' "$glass_css" >> "$gtk4_file"
+        fi
+    fi
 # Preserve the pre-hook CSS once, before the first generation overwrites it.
 # This must happen on every run until a backup exists: the previously
 # generated file is never a source, so backing it up does not restore it.
@@ -229,7 +262,29 @@ else
     gsettings set org.gnome.desktop.interface gtk-theme adw-gtk3-dark
 fi
 
-pkill -f xdg-desktop-portal-gtk
+has_gtk_theme() {
+    local name="$1"
+    [[ -d "/usr/share/themes/$name" || -d "$HOME/.local/share/themes/$name" || -d "$HOME/.themes/$name" ]]
+}
+
+# Let omarchy-theme-set-gnome own org.gnome.desktop.interface color-scheme and
+# avoid toggling through nonexistent *-tmp themes or killing xdg-desktop-portal-gtk,
+# which breaks live dark/light detection in Chromium/Brave and Zen/Firefox.
+if [[ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]] && command -v gsettings >/dev/null 2>&1; then
+    current_scheme=$(gsettings get org.gnome.desktop.interface color-scheme 2>/dev/null || true)
+    if [[ "$current_scheme" == "'prefer-light'" || -f "$light_file" ]]; then
+        target_theme="adw-gtk3"
+    else
+        target_theme="adw-gtk3-dark"
+    fi
+
+    if has_gtk_theme "$target_theme"; then
+        current_theme=$(gsettings get org.gnome.desktop.interface gtk-theme 2>/dev/null || true)
+        if [[ "$current_theme" != "'$target_theme'" ]]; then
+            gsettings set org.gnome.desktop.interface gtk-theme "$target_theme"
+        fi
+    fi
+fi
 
 require_restart "nautilus"
 success "GTK theme updated!"

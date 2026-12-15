@@ -22,6 +22,18 @@ dot() {
     esac
 }
 
+# Omarchy 4 keeps the current theme in ~/.local/state, Omarchy 3 in ~/.config.
+light_mode() {
+    local dir
+    for dir in "$HOME/.local/state/omarchy/current/theme" "$HOME/.config/omarchy/current/theme"; do
+        if [[ -f "$dir/colors.toml" ]]; then
+            [[ -f "$dir/light.mode" ]]
+            return
+        fi
+    done
+    return 1
+}
+
 open_hooks_dir() {
     if [[ -d ~/.config/omarchy/hooks/theme-set.d ]]; then
         xdg-open ~/.config/omarchy/hooks/theme-set.d & disown
@@ -110,6 +122,8 @@ post_enable() {
         ;;
         "gtk")
             if [ -f "$HOME/.config/omarchy/current/theme/light.mode" ]; then
+            if light_mode; then
+                gsettings set org.gnome.desktop.interface gtk-theme adw-gtk3-tmp
                 gsettings set org.gnome.desktop.interface gtk-theme adw-gtk3
             else
                 gsettings set org.gnome.desktop.interface gtk-theme adw-gtk3-dark
@@ -121,10 +135,17 @@ post_enable() {
             fi
         ;;
         "steam")
-            adwaita_location=$HOME/.local/share/steam-adwaita
-            cd $adwaita_location && ./install.py \
-                --color-theme omarchy \
-                --extras library/hide_whats_new > /dev/null 2>&1
+            adwaita_location="$HOME/.local/share/steam-adwaita"
+            if [[ -d "$adwaita_location/scripts/installer" ]]; then
+                (cd "$adwaita_location" && ./install.py \
+                    --color-theme omarchy \
+                    --accent-color theme \
+                    --extras library/hide-whats-new > /dev/null 2>&1)
+            elif [[ -d "$adwaita_location" ]]; then
+                (cd "$adwaita_location" && ./install.py \
+                    --color-theme omarchy \
+                    --extras library/hide_whats_new > /dev/null 2>&1)
+            fi
         ;;
         "vicinae")
             vicinae theme set omarchy > /dev/null 2>&1
@@ -143,12 +164,33 @@ post_disable() {
             echo -e "$(dot "yellow")Discord themes cannot be automatically enabled/disabled."
             echo -e "$(dot "muted")Please enable in your Discord client's theme settings panel."
         ;;
+        "ferdium")
+            for ferdium_css in "${XDG_CONFIG_HOME:-$HOME/.config}/Ferdium/config/custom.css" "$HOME/.var/app/org.ferdium.Ferdium/config/Ferdium/config/custom.css"; do
+                if [[ -f "$ferdium_css" ]] && grep -qF "/* omarchy-theme-hook:start */" "$ferdium_css"; then
+                    tmp_file=$(mktemp)
+                    awk '
+                        $0 == "/* omarchy-theme-hook:start */" { skip=1; next }
+                        $0 == "/* omarchy-theme-hook:end */" { skip=0; next }
+                        !skip {
+                            if (!seen && /^[[:space:]]*$/) next
+                            seen=1
+                            print
+                        }
+                    ' "$ferdium_css" > "$tmp_file"
+                    if [[ -s "$tmp_file" ]]; then
+                        mv "$tmp_file" "$ferdium_css"
+                    else
+                        rm -f "$tmp_file" "$ferdium_css"
+                    fi
+                fi
+            done
+        ;;
         "firefox")
             echo -e "$(dot "yellow")Firefox themes cannot be automatically enabled/disabled."
             echo -e "$(dot "muted")Please read the FAQ to disable Firefox theming."
         ;;
         "gtk")
-            if [ -f "$HOME/.config/omarchy/current/theme/light.mode" ]; then
+            if light_mode; then
                 gsettings set org.gnome.desktop.interface gtk-theme Adwaita
             else
                 gsettings set org.gnome.desktop.interface gtk-theme Adwaita-dark
@@ -163,6 +205,23 @@ post_disable() {
             adwaita_location=$HOME/.local/share/steam-adwaita
             cd $adwaita_location && ./install.py \
                 --uninstall > /dev/null 2>&1
+        ;;
+        "teams-for-linux")
+            for teams_dir in "${XDG_CONFIG_HOME:-$HOME/.config}/teams-for-linux" "$HOME/.var/app/com.github.IsmaelMartinez.teams_for_linux/config/teams-for-linux"; do
+                rm -f "$teams_dir/omarchy.css"
+                teams_cfg="$teams_dir/config.json"
+                if [[ -f "$teams_cfg" ]] && command -v jq >/dev/null 2>&1; then
+                    current_css=$(jq -r '.appearance.cssLocation // .customCSSLocation // empty' "$teams_cfg" 2>/dev/null || true)
+                    if [[ "$current_css" == */omarchy.css || "$current_css" == */teams-for-linux.css ]]; then
+                        tmp_file=$(mktemp)
+                        if jq 'del(.customCSSLocation, .appearance.cssLocation) | if .appearance == {} then del(.appearance) else . end' "$teams_cfg" > "$tmp_file" 2>/dev/null; then
+                            mv "$tmp_file" "$teams_cfg"
+                        else
+                            rm -f "$tmp_file"
+                        fi
+                    fi
+                fi
+            done
         ;;
         "vicinae")
             vicinae theme set vicinae-dark > /dev/null 2>&1
@@ -180,11 +239,11 @@ th_run() {
 }
 
 th_install() {
-    curl -fsSL https://imbypass.github.io/omarchy-theme-hook/install.sh | bash
+    curl -fsSL https://raw.githubusercontent.com/imbypass/omarchy-theme-hook/main/install.sh | bash
 }
 
 th_uninstall() {
-    curl -fsSL https://imbypass.github.io/omarchy-theme-hook/uninstall.sh | bash
+    curl -fsSL https://raw.githubusercontent.com/imbypass/omarchy-theme-hook/main/uninstall.sh | bash
 }
 
 th_help() {
@@ -222,6 +281,7 @@ case $1 in
     update) th_install ;;
     up) th_install ;;
 
+    uninstall) th_uninstall ;;
     remove) th_uninstall ;;
     rm) th_uninstall ;;
 

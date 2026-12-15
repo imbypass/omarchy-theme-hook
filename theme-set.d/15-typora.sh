@@ -1,23 +1,33 @@
 #!/bin/bash
 
+source "${THEME_HOOK_LIB:-$HOME/.config/omarchy/hooks/theme-set.lib.sh}"
+
 # Typora theme hook - generates CSS with current omarchy theme colors
 
-new_typora_file="$HOME/.config/omarchy/current/theme/typora.css"
+<<<<<<< HEAD
+new_typora_file="$omarchy_theme_dir/typora.css"
+=======
+new_typora_file="${omarchy_theme_dir:-$HOME/.config/omarchy/current/theme}/typora.css"
+>>>>>>> 2f4b26ec37d2a3dc666639c27220b281200d088a
 typora_dir="$HOME/.config/Typora/themes"
 
+light_file="${omarchy_theme_dir:-$HOME/.config/omarchy/current/theme}/light.mode"
+
 create_dynamic_theme() {
-    # Calculate darker shade for sidebar
-    sidebar_bg=$(change_shade "$primary_background" -15)
-    # Calculate selection color
-    select_bg=$(change_shade "$normal_blue" -60)
-    # Calculate hover/active colors
-    hover_bg=$(change_shade "$primary_background" 20)
+    if [[ "${theme_mode:-}" == "light" || -f "$light_file" ]]; then
+        sidebar_bg=$(change_shade "$primary_background" -10)
+        select_bg=$(change_shade "$normal_blue" 50)
+        hover_bg=$(change_shade "$primary_background" -18)
+        night_imports=""
+    else
+        sidebar_bg=$(change_shade "$primary_background" -15)
+        select_bg=$(change_shade "$normal_blue" -60)
+        hover_bg=$(change_shade "$primary_background" 20)
+        night_imports=$'@import "night/mermaid.dark.css";\n@import "night/codeblock.dark.css";\n@import "night/sourcemode.dark.css";\n'
+    fi
 
     cat > "$new_typora_file" << EOF
-@import "night/mermaid.dark.css";
-@import "night/codeblock.dark.css";
-@import "night/sourcemode.dark.css";
-
+${night_imports}
 :root {
     --bg-color: #${primary_background};
     --side-bar-bg-color: #${sidebar_bg};

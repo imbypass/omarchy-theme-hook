@@ -1,17 +1,30 @@
 #!/bin/bash
 
-new_zed_file="$HOME/.config/omarchy/current/theme/zed.json"
+<<<<<<< HEAD
+source "${THEME_HOOK_LIB:-$HOME/.config/omarchy/hooks/theme-set.lib.sh}"
+
+new_zed_file="$omarchy_theme_dir/zed.json"
+=======
+new_zed_file="${omarchy_theme_dir:-$HOME/.config/omarchy/current/theme}/zed.json"
+
+light_file="${omarchy_theme_dir:-$HOME/.config/omarchy/current/theme}/light.mode"
+if [[ "${theme_mode:-}" == "light" || -f "$light_file" ]]; then
+    zed_appearance="light"
+else
+    zed_appearance="dark"
+fi
+>>>>>>> 2f4b26ec37d2a3dc666639c27220b281200d088a
 
 create_dynamic_theme() {
 cat > "$new_zed_file" << EOF
     {
       "\$schema": "https://zed.dev/schema/themes/v0.1.0.json",
-      "name": "Omarchyy",
+      "name": "Omarchy",
       "author": "@bypass_",
       "themes": [
         {
           "name": "Omarchy",
-          "appearance": "dark",
+          "appearance": "${zed_appearance}",
           "style": {
             "background": "#${primary_background}90",
             "editor.background": "#${primary_background}90",

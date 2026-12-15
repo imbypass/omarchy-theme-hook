@@ -1,6 +1,12 @@
 #!/bin/bash
 
-output_file="$HOME/.config/omarchy/current/theme/vencord.theme.css"
+<<<<<<< HEAD
+source "${THEME_HOOK_LIB:-$HOME/.config/omarchy/hooks/theme-set.lib.sh}"
+
+output_file="$omarchy_theme_dir/vencord.theme.css"
+=======
+output_file="${omarchy_theme_dir:-$HOME/.config/omarchy/current/theme}/vencord.theme.css"
+>>>>>>> 2f4b26ec37d2a3dc666639c27220b281200d088a
 possible_paths=(
     "$HOME/.config/Vencord/themes"
     "$HOME/.config/vesktop/themes"
@@ -8,13 +14,29 @@ possible_paths=(
     "$HOME/.config/equibop/themes"
     "/var/lib/flatpak/app/com.discordapp.Discord/themes"
     "/var/lib/flatpak/app/dev.vencord.Vesktop/themes"
-    "/var/lib/flatpak/app/io.github.equicord.equibop/themes",
+    "/var/lib/flatpak/app/io.github.equicord.equibop/themes"
     "$HOME/.var/app/dev.vencord.Vesktop/config/vesktop/themes"
+    "$HOME/.var/app/io.github.equicord.equibop/config/equibop/themes"
 )
 
-create_dynamic_theme() {
+found_paths=()
+for path in "${possible_paths[@]}"; do
+    if [[ -d "$path" ]]; then
+        found_paths+=("$path")
+    fi
+done
 
+<<<<<<< HEAD
+cat > "$output_file.tmp" << EOF
+=======
+if [[ ${#found_paths[@]} -eq 0 ]]; then
+    skipped "Discord"
+fi
+
+create_dynamic_theme() {
+mkdir -p "$(dirname "$output_file")"
 cat > "$output_file" << EOF
+>>>>>>> 2f4b26ec37d2a3dc666639c27220b281200d088a
     /**
     * @name Match System
     * @author @bypass_
@@ -44,13 +66,12 @@ cat > "$output_file" << EOF
     }
 EOF
 
+<<<<<<< HEAD
+    publish_generated_file "$output_file" "$output_file.tmp"
+
     for path in "${possible_paths[@]}"; do
         if [ -d "$path" ]; then
-
-            if [[ -f "$path/vencord.theme.css" ]]; then
-                rm "$path/vencord.theme.css"
-            fi
-            cp "$output_file" "$path/vencord.theme.css"
+            cp -f "$output_file" "$path/vencord.theme.css"
 
             for file in "$path"/*; do
                 if [ -f "$file" ]; then
@@ -61,18 +82,33 @@ EOF
     done
 }
 
-check_for_theme() {
-    if [[ -f $HOME/.config/omarchy/current/theme/vencord.theme.css ]]; then
-        for path in "${possible_paths[@]}"; do
-            if [ -d "$path" ]; then
-                if [[ -f "$path/vencord.theme.css" ]]; then
-                    rm "$path/vencord.theme.css"
-                fi
-                cp -f $HOME/.config/omarchy/current/theme/vencord.theme.css "$path/vencord.theme.css"
+# Regenerate on every run from colors.toml: the previously generated theme is
+# an output, not a source. Keeping the old check_for_theme cache made one bad
+# generation (empty colors) stick forever. omarchy-hook may run this hooklette
+# a second time without the theme-set wrapper, so generation has to be
+# self-contained and idempotent.
+create_dynamic_theme
+=======
+    for path in "${found_paths[@]}"; do
+        rm -f "$path/vencord.theme.css"
+        cp -f "$output_file" "$path/vencord.theme.css"
+
+        for file in "$path"/*; do
+            if [[ -f "$file" ]]; then
+                touch "$file"
             fi
+        done
+    done
+}
+
+check_for_theme() {
+    if [[ -f "$output_file" ]]; then
+        for path in "${found_paths[@]}"; do
+            rm -f "$path/vencord.theme.css"
+            cp -f "$output_file" "$path/vencord.theme.css"
 
             for file in "$path"/*; do
-                if [ -f "$file" ]; then
+                if [[ -f "$file" ]]; then
                     touch "$file"
                 fi
             done
@@ -83,5 +119,6 @@ check_for_theme() {
 }
 
 check_for_theme
+>>>>>>> 2f4b26ec37d2a3dc666639c27220b281200d088a
 success "Discord theme updated!"
 exit 0

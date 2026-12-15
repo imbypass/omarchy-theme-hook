@@ -1,12 +1,18 @@
 #!/bin/bash
-output_file="$HOME/.config/omarchy/current/theme/vscode_colors.json"
+<<<<<<< HEAD
 
-if ! command -v cursor >/dev/null 2>&1; then
-    skipped "Cursor"
-fi
+source "${THEME_HOOK_LIB:-$HOME/.config/omarchy/hooks/theme-set.lib.sh}"
 
+output_file="$omarchy_theme_dir/vscode_colors.json"
+=======
+>>>>>>> 2f4b26ec37d2a3dc666639c27220b281200d088a
+
+# shellcheck source=_vscode-common.lib
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/_vscode-common.lib"
+
+<<<<<<< HEAD
 # check current theme for vscode.json
-if [[ -f "$HOME/.config/omarchy/current/theme/vscode.json" ]]; then
+if [[ -f "$omarchy_theme_dir/vscode.json" ]]; then
     exit 0
 fi
 
@@ -1288,3 +1294,7 @@ cp "$output_file" "$install_location"
 require_restart "cursor"
 success "Cursor theme updated!"
 exit 0
+=======
+apply_vscode_family_theme "cursor" "Cursor" \
+    "$HOME/.cursor/extensions"
+>>>>>>> 2f4b26ec37d2a3dc666639c27220b281200d088a

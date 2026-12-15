@@ -1,5 +1,7 @@
 #!/bin/bash
 
+source "${THEME_HOOK_LIB:-$HOME/.config/omarchy/hooks/theme-set.lib.sh}"
+
 create_spicetify_styling() {
     mkdir -p "$HOME/.config/spicetify/Themes/omarchy"
 cat > "$HOME/.config/spicetify/Themes/omarchy/user.css" << EOF
@@ -88,21 +90,10 @@ create_spicetify_styling
 create_dynamic_theme
 change_spicetify_theme
 
-if [ "$spotify_was_running" = true ]; then
-       spicetify apply > /dev/null 2>&1 &
+if [[ "$spotify_was_running" == true ]]; then
+    spicetify apply > /dev/null 2>&1 &
 else
-    setsid bash -c '
-        spicetify apply > /dev/null 2>&1 &
-
-        for i in {1..250}; do
-            if pgrep -x "spotify" > /dev/null 2>&1; then
-                sleep 0.2
-                killall -9 spotify > /dev/null 2>&1
-                exit 0
-            fi
-            sleep 0.1
-        done
-    ' > /dev/null 2>&1 < /dev/null &
+    spicetify apply -n > /dev/null 2>&1
 fi
 
 success "Spotify theme updated!"
